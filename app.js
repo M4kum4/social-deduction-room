@@ -58,6 +58,7 @@ const gameStatusBanner = document.getElementById("game-status-banner");
 const storytellerToolbar = document.getElementById("storyteller-toolbar");
 const openRolesBtn = document.getElementById("open-roles-btn");
 const dealRolesStartBtn = document.getElementById("deal-roles-start-btn");
+const endRoundBtn = document.getElementById("end-round-btn");
 const rolePickerDrawer = document.getElementById("role-picker-drawer");
 const closeRolesBtn = document.getElementById("close-roles-btn");
 const drawerPlayerCount = document.getElementById("drawer-player-count");
@@ -365,8 +366,17 @@ function subscribeToRoom(roomId) {
       const me = playersObj[clientId];
       const amIStoryteller = me?.role === "storyteller";
 
-      // Spielleiter-Toolbar nur für den Spielleiter einblenden
+// Spielleiter-Toolbar nur für den Spielleiter einblenden
       storytellerToolbar.hidden = !amIStoryteller;
+
+      if (amIStoryteller) {
+        const isRoundActive = Boolean(data.roundStarted);
+        endRoundBtn.disabled = !isRoundActive;
+        openRolesBtn.disabled = isRoundActive;
+        if (isRoundActive) {
+          dealRolesStartBtn.disabled = true;
+        }
+      }
 
       if (data.roundStarted) {
         gameStatusBanner.textContent =
@@ -497,6 +507,27 @@ dealRolesStartBtn.addEventListener("click", async () => {
     dealRolesStartBtn.disabled = true;
     return;
   }
+
+// Event: Spielleiter beendet die Runde und entfernt alle vergebenen Rollen
+endRoundBtn.addEventListener("click", async () => {
+  if (!currentRoomId || !latestRoomData) return;
+
+  const playersObj = latestRoomData.players || {};
+  const updates = {
+    [`rooms/${currentRoomId}/roundStarted`]: false
+  };
+
+  Object.keys(playersObj).forEach((playerId) => {
+    updates[`rooms/${currentRoomId}/players/${playerId}/gameRole`] = null;
+  });
+
+  selectedRolePool = null;
+  endRoundBtn.disabled = true;
+  dealRolesStartBtn.disabled = true;
+  openRolesBtn.disabled = false;
+
+  await update(ref(db), updates);
+});
 
   const shuffledRoles = shuffleArray(selectedRolePool);
   const updates = {

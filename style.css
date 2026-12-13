@@ -342,3 +342,12 @@ input[type="number"] {
   border-color: #ef4444;
   color: #fecaca;
 }
+
+.btn-danger {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #b91c1c;
+}
