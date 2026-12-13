@@ -88,7 +88,7 @@
           <h2>Runde läuft – Raum <span id="game-room-code">----</span></h2>
         </div>
 
-<!-- Steuerung nur für den Spielleiter am rechten Rand -->
+        <!-- Steuerung ausschließlich für den Spielleiter -->
         <div id="storyteller-toolbar" class="storyteller-toolbar" hidden>
           <button id="open-roles-btn" class="btn btn-secondary" type="button">
             Rolle Auswählen
@@ -100,6 +100,7 @@
             Runde Beenden
           </button>
         </div>
+      </div>
 
       <p id="game-status-banner" class="hint-text">
         Warte darauf, dass der Spielleiter die Rollen auswählt und das Spiel startet ...
@@ -110,7 +111,7 @@
       <!-- Kleines Fenster am rechten Rand für die Rollen-Auswahl -->
       <aside id="role-picker-drawer" class="role-drawer" hidden>
         <div class="role-drawer-header">
-          <h3>Rollen für Werwolf</h3>
+          <h3>Rollen für Werwolf (9 Grundrollen)</h3>
           <button id="close-roles-btn" class="btn btn-secondary btn-small" type="button">✕</button>
         </div>
 
@@ -124,7 +125,12 @@
         </div>
 
         <div class="form-group">
-          <span class="label-text">Weitere aktive Rollen</span>
+          <label for="villager-count-input">Anzahl Dorfbewohner (Rest wird automatisch aufgefüllt)</label>
+          <input id="villager-count-input" type="number" min="0" value="0" />
+        </div>
+
+        <div class="form-group">
+          <span class="label-text">Weitere Grundrollen aktivieren</span>
           <div class="role-checkbox-list">
             <label class="role-check-item">
               <input type="checkbox" name="special-role" value="Seherin" checked />
@@ -139,16 +145,20 @@
               <span>Jäger</span>
             </label>
             <label class="role-check-item">
-              <input type="checkbox" name="special-role" value="Amor" />
-              <span>Amor</span>
-            </label>
-            <label class="role-check-item">
               <input type="checkbox" name="special-role" value="Heiler" />
               <span>Heiler</span>
             </label>
             <label class="role-check-item">
-              <input type="checkbox" name="special-role" value="Mädchen" />
-              <span>Blinzelndes Mädchen</span>
+              <input type="checkbox" name="special-role" value="Amor" />
+              <span>Amor</span>
+            </label>
+            <label class="role-check-item">
+              <input type="checkbox" name="special-role" value="Kleines Mädchen" />
+              <span>Kleines Mädchen</span>
+            </label>
+            <label class="role-check-item">
+              <input type="checkbox" name="special-role" value="Hauptmann" />
+              <span>Hauptmann</span>
             </label>
           </div>
         </div>
@@ -161,10 +171,3 @@
         </button>
       </aside>
     </section>
-
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script type="module" src="app.js"></script>
-
-  <script type="module" src="app.js"></script>
-</body>
-</html>

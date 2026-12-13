@@ -8,6 +8,7 @@ import {
   onDisconnect
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
+
 // HIER DEINEN KOPIERTEN BLOCK AUS DER FIREBASE CONSOLE EINFÜGEN:
 const firebaseConfig = {
   apiKey: "AIzaSyCoJ5guqUQhv7X5qJqJbmQbzO7K0lOg4ZI",
@@ -22,6 +23,28 @@ databaseURL:"https://werwolf-und-botc-online-default-rtdb.europe-west1.firebased
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
+
+// Beschreibungen der 9 Grundrollen (Werwolf)
+const ROLE_DESCRIPTIONS = {
+  "Dorfbewohner":
+    "Hat keine Sonderfähigkeit in der Nacht. Diskutiert tagsüber mit und stimmt ab, wer als Werwolf gelyncht werden soll.",
+  "Werwolf":
+    "Wacht nachts mit den anderen Werwölfen auf und wählt gemeinsam ein Opfer aus dem Dorf, das am nächsten Morgen ausscheidet.",
+  "Seherin":
+    "Wacht jede Nacht auf und darf auf eine Person zeigen. Der Spielleiter zeigt ihr geheim, ob diese Person ein Werwolf ist oder nicht.",
+  "Hexe":
+    "Besitzt einmalig einen Heiltrank (rettet das Nachtopfer der Werwölfe) und einen Gifttank (lässt nachts eine Person ausscheiden).",
+  "Jäger":
+    "Scheidet der Jäger aus dem Spiel aus (durch Werwölfe oder Lynchwahl), darf er sofort eine andere Person mit in den Tod reißen.",
+  "Heiler":
+    "Wählt jede Nacht eine Person aus (auch sich selbst), die in dieser Nacht vor dem Angriff der Werwölfe geschützt ist (nicht zweimal nacheinander dieselbe Person).",
+  "Amor":
+    "Bestimmt in der ersten Nacht zwei Personen, die sich unsterblich verlieben. Stirbt eine der beiden, stirbt die andere aus Liebeskummer mit.",
+  "Kleines Mädchen":
+    "Darf in der Nacht heimlich blinzeln, während die Werwölfe ihr Opfer wählen – wird sie dabei erwischt, scheidet sie stattdessen aus.",
+  "Hauptmann":
+    "Trägt das Hauptmann-Amt: Bei Gleichstand in der Tagesabstimmung zählt seine Stimme doppelt, und bei seinem Ausscheiden bestimmt er seinen Nachfolger."
+};
 
 // DOM-Elemente holen
 const startView = document.getElementById("start-view");
@@ -63,6 +86,7 @@ const rolePickerDrawer = document.getElementById("role-picker-drawer");
 const closeRolesBtn = document.getElementById("close-roles-btn");
 const drawerPlayerCount = document.getElementById("drawer-player-count");
 const werewolfCountInput = document.getElementById("werewolf-count-input");
+const villagerCountInput = document.getElementById("villager-count-input");
 const drawerSummaryText = document.getElementById("drawer-summary-text");
 const drawerErrorText = document.getElementById("drawer-error-text");
 const confirmRolesBtn = document.getElementById("confirm-roles-btn");
@@ -74,7 +98,7 @@ let isHost = false;
 let hasJoined = false;
 let latestRoomData = null;
 
-// Zustand für Kamera, Mikrofon und PeerJS
+// Zustand für Kamera und PeerJS (ohne Mikrofon)
 let localStream = null;
 let peerInstance = null;
 let myPeerId = null;
@@ -82,8 +106,9 @@ let mediaStarted = false;
 const activeCalls = new Map();
 const remoteStreams = new Map();
 
-// Zwischengespeicherte Rollenauswahl des Spielleiters vor dem Austeilen
+// Zwischengespeicherte Rollenauswahl des Spielleiters & geöffnete Rollen-Infos
 let selectedRolePool = null;
+const openRoleInfoIds = new Set();
 
 function formatGameName(gameKey) {
   if (gameKey === "botc") return "Blood on the Clocktower";
@@ -129,12 +154,13 @@ function buildRolePoolFromInputs() {
   const activePlayers = getActivePlayersWithoutStoryteller();
   const totalPlayers = activePlayers.length;
   const wolfCount = Math.max(1, parseInt(werewolfCountInput.value, 10) || 1);
+  const explicitVillagerCount = Math.max(0, parseInt(villagerCountInput.value, 10) || 0);
 
   const checkedSpecials = Array.from(
     document.querySelectorAll('input[name="special-role"]:checked')
   ).map((el) => el.value);
 
-  const chosenCount = wolfCount + checkedSpecials.length;
+  const chosenCount = wolfCount + explicitVillagerCount + checkedSpecials.length;
 
   if (totalPlayers === 0) {
     return { error: "Es sind noch keine Spieler (außer Spielleiter) im Raum." };
@@ -148,13 +174,22 @@ function buildRolePoolFromInputs() {
     };
   }
 
-  const villagersCount = totalPlayers - chosenCount;
+  const autoVillagersCount = totalPlayers - chosenCount;
+  const totalVillagers = explicitVillagerCount + autoVillagersCount;
+
   const pool = [];
   for (let i = 0; i < wolfCount; i++) pool.push("Werwolf");
+  for (let i = 0; i < totalVillagers; i++) pool.push("Dorfbewohner");
   pool.push(...checkedSpecials);
-  for (let i = 0; i < villagersCount; i++) pool.push("Dorfbewohner");
 
-  return { pool, wolfCount, specials: checkedSpecials, villagersCount, totalPlayers };
+  return {
+    pool,
+    wolfCount,
+    totalVillagers,
+    autoVillagersCount,
+    specials: checkedSpecials,
+    totalPlayers
+  };
 }
 
 function updateDrawerPreview() {
@@ -171,10 +206,10 @@ function updateDrawerPreview() {
     drawerErrorText.hidden = true;
     confirmRolesBtn.disabled = false;
     drawerSummaryText.textContent =
-      `Verteilung für ${result.totalPlayers} Spieler: ` +
-      `${result.wolfCount}x Werwolf` +
-      (result.specials.length ? `, ${result.specials.join(", ")}` : "") +
-      (result.villagersCount > 0 ? `, ${result.villagersCount}x Dorfbewohner` : "");
+      `Für ${result.totalPlayers} Spieler: ${result.wolfCount}x Werwolf, ` +
+      `${result.totalVillagers}x Dorfbewohner` +
+      (result.autoVillagersCount > 0 ? ` (${result.autoVillagersCount} automatisch ergänzt)` : "") +
+      (result.specials.length ? `, ${result.specials.join(", ")}` : "");
   }
 }
 
@@ -200,12 +235,13 @@ async function initCameraAndPeer(roomId) {
   }
 
   try {
+    // Nur Kamera aktivieren, Mikrofon bewusst deaktiviert (audio: false)
     localStream = await navigator.mediaDevices.getUserMedia({
       video: true,
-      audio: true
+      audio: false
     });
   } catch (err) {
-    console.error("Kamera oder Mikrofon wurde abgelehnt oder nicht gefunden:", err);
+    console.error("Kamera wurde abgelehnt oder nicht gefunden:", err);
     localStream = null;
   }
 
@@ -297,7 +333,7 @@ function renderVideoGrid(playerEntries) {
     const videoEl = document.createElement("video");
     videoEl.autoplay = true;
     videoEl.playsInline = true;
-    videoEl.muted = isSelf;
+    videoEl.muted = true;
 
     if (isSelf && localStream) {
       videoEl.srcObject = localStream;
@@ -326,11 +362,37 @@ function renderVideoGrid(playerEntries) {
     // - Jeder Spieler sieht nur seine eigene Rolle
     const canSeeGameRole = !isStoryteller && player.gameRole && (amIStoryteller || isSelf);
     if (canSeeGameRole) {
-      const secretBadge = document.createElement("div");
+      const roleBtn = document.createElement("button");
+      roleBtn.type = "button";
       const isWolf = player.gameRole === "Werwolf";
-      secretBadge.className = "secret-role-badge" + (isWolf ? " is-wolf" : "");
-      secretBadge.textContent = `Rolle: ${player.gameRole}`;
-      tile.appendChild(secretBadge);
+      const isOpen = openRoleInfoIds.has(id);
+
+      roleBtn.className = "secret-role-btn" + (isWolf ? " is-wolf" : "");
+      roleBtn.setAttribute("aria-expanded", String(isOpen));
+      roleBtn.textContent = `Rolle: ${player.gameRole} ${isOpen ? "▲" : "▼"}`;
+
+      const infoPanel = document.createElement("div");
+      infoPanel.className = "role-info-panel" + (isOpen ? " is-open" : "");
+      infoPanel.textContent =
+        ROLE_DESCRIPTIONS[player.gameRole] ||
+        "Für diese Rolle ist aktuell keine Beschreibung hinterlegt.";
+
+      roleBtn.addEventListener("click", () => {
+        if (openRoleInfoIds.has(id)) {
+          openRoleInfoIds.delete(id);
+          infoPanel.classList.remove("is-open");
+          roleBtn.setAttribute("aria-expanded", "false");
+          roleBtn.textContent = `Rolle: ${player.gameRole} ▼`;
+        } else {
+          openRoleInfoIds.add(id);
+          infoPanel.classList.add("is-open");
+          roleBtn.setAttribute("aria-expanded", "true");
+          roleBtn.textContent = `Rolle: ${player.gameRole} ▲`;
+        }
+      });
+
+      tile.appendChild(roleBtn);
+      tile.appendChild(infoPanel);
     }
 
     gameParticipantsPreview.appendChild(tile);
@@ -366,10 +428,11 @@ function subscribeToRoom(roomId) {
       const me = playersObj[clientId];
       const amIStoryteller = me?.role === "storyteller";
 
-// Spielleiter-Toolbar nur für den Spielleiter einblenden
+      // Spielleiter-Toolbar nur für den Spielleiter sichtbar machen
       storytellerToolbar.hidden = !amIStoryteller;
-
-      if (amIStoryteller) {
+      if (!amIStoryteller) {
+        rolePickerDrawer.hidden = true;
+      } else {
         const isRoundActive = Boolean(data.roundStarted);
         endRoundBtn.disabled = !isRoundActive;
         openRolesBtn.disabled = isRoundActive;
@@ -378,9 +441,13 @@ function subscribeToRoom(roomId) {
         }
       }
 
+      if (!data.roundStarted) {
+        openRoleInfoIds.clear();
+      }
+
       if (data.roundStarted) {
         gameStatusBanner.textContent =
-          "Die Rollen sind verteilt! Das Spiel läuft – der Spielleiter leitet die Nacht- und Tagphasen.";
+          "Die Rollen sind verteilt! Klicke auf deine Rolle unter der Kamera, um ihre Fähigkeit zu lesen.";
       } else if (amIStoryteller) {
         gameStatusBanner.textContent = selectedRolePool
           ? "Rollen sind bereit. Klicke oben rechts auf „Spiel Starten“, um sie auszuteilen."
@@ -399,6 +466,9 @@ function subscribeToRoom(roomId) {
       renderVideoGrid(playerEntries);
       return;
     }
+
+    storytellerToolbar.hidden = true;
+    rolePickerDrawer.hidden = true;
 
     showView(lobbyView);
     lobbyGameBadge.textContent = gameLabel;
@@ -476,6 +546,7 @@ closeRolesBtn.addEventListener("click", () => {
 });
 
 werewolfCountInput.addEventListener("input", updateDrawerPreview);
+villagerCountInput.addEventListener("input", updateDrawerPreview);
 document.querySelectorAll('input[name="special-role"]').forEach((checkbox) => {
   checkbox.addEventListener("change", updateDrawerPreview);
 });
@@ -508,6 +579,19 @@ dealRolesStartBtn.addEventListener("click", async () => {
     return;
   }
 
+  const shuffledRoles = shuffleArray(selectedRolePool);
+  const updates = {
+    [`rooms/${currentRoomId}/roundStarted`]: true
+  };
+
+  activePlayers.forEach(([playerId], index) => {
+    updates[`rooms/${currentRoomId}/players/${playerId}/gameRole`] = shuffledRoles[index];
+  });
+
+  dealRolesStartBtn.disabled = true;
+  await update(ref(db), updates);
+});
+
 // Event: Spielleiter beendet die Runde und entfernt alle vergebenen Rollen
 endRoundBtn.addEventListener("click", async () => {
   if (!currentRoomId || !latestRoomData) return;
@@ -522,23 +606,11 @@ endRoundBtn.addEventListener("click", async () => {
   });
 
   selectedRolePool = null;
+  openRoleInfoIds.clear();
   endRoundBtn.disabled = true;
   dealRolesStartBtn.disabled = true;
   openRolesBtn.disabled = false;
 
-  await update(ref(db), updates);
-});
-
-  const shuffledRoles = shuffleArray(selectedRolePool);
-  const updates = {
-    [`rooms/${currentRoomId}/roundStarted`]: true
-  };
-
-  activePlayers.forEach(([playerId], index) => {
-    updates[`rooms/${currentRoomId}/players/${playerId}/gameRole`] = shuffledRoles[index];
-  });
-
-  dealRolesStartBtn.disabled = true;
   await update(ref(db), updates);
 });
 
