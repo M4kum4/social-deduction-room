@@ -407,3 +407,11 @@ input[type="number"] {
   padding: 10px;
   border-color: #2e3750;
 }
+
+.video-grid {
+  align-items: start;
+}
+
+.video-tile {
+  align-self: start;
+}
