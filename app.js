@@ -333,6 +333,7 @@ function renderVideoGrid(playerEntries) {
 
   const me = latestRoomData?.players?.[clientId];
   const amIStoryteller = me?.role === "storyteller";
+  const isNightPhase = latestRoomData?.phase === "night";
 
   playerEntries.forEach(([id, player]) => {
     const isSelf = id === clientId;
@@ -348,8 +349,6 @@ function renderVideoGrid(playerEntries) {
     videoEl.autoplay = true;
     videoEl.playsInline = true;
     videoEl.muted = true;
-
-    const isNightPhase = latestRoomData?.phase === "night";
 
     if (isSelf && localStream) {
       videoEl.srcObject = localStream;
@@ -373,15 +372,23 @@ function renderVideoGrid(playerEntries) {
     tile.appendChild(videoEl);
     tile.appendChild(labelRow);
 
-// In der Nacht sehen Spieler andere Spieler nicht (Kameras werden schwarz)
-    const hideCameraForNight = isNightPhase && !isStoryteller && !amIStoryteller;
-    if (hideCameraForNight) {
-      tile.classList.add("is-night-blind");
-    }
+    // Nacht-Logik:
+    // - Spieler sieht eigene Kamera + Spielleiter-Kamera normal; andere Spielerkameras werden schwarz
+    // - Spielleiter sieht alle Spielerkameras in der Nacht ausgegraut ("Schläft")
+    const showNightBlackToPlayer = isNightPhase && !amIStoryteller && !isSelf && !isStoryteller;
+    const showNightDimToStoryteller = isNightPhase && amIStoryteller && !isStoryteller;
 
     const nightCover = document.createElement("div");
     nightCover.className = "night-cam-cover";
-    nightCover.textContent = "Nacht – Kamera verborgen";
+
+    if (showNightBlackToPlayer) {
+      tile.classList.add("is-night-black");
+      nightCover.textContent = "Nacht – Kamera verborgen";
+    } else if (showNightDimToStoryteller) {
+      tile.classList.add("is-night-dimmed");
+      nightCover.textContent = "Schläft";
+    }
+
     tile.appendChild(nightCover);
 
     // Sichtbarkeit der geheimen Spielrolle unter der Kamera:
@@ -472,7 +479,7 @@ function subscribeToRoom(roomId) {
 
       // Spielleiter-Toolbar nur für den Spielleiter sichtbar machen
       storytellerToolbar.hidden = !amIStoryteller;
-	const currentPhase = data.phase === "night" ? "night" : "day";
+      const currentPhase = data.phase === "night" ? "night" : "day";
       if (amIStoryteller) {
         togglePhaseBtn.textContent =
           currentPhase === "night" ? "Zum Tag wechseln" : "Zur Nacht wechseln";

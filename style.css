@@ -414,3 +414,46 @@ input[type="number"]:focus {
 .video-tile.is-night-blind .night-cam-cover {
   display: flex;
 }
+
+.night-cam-cover {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: #050608;
+  border: 1px solid #1e2436;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 600;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* Spieler: andere Spielerkameras schwarz (eigene Kamera & Spielleiter bleiben sichtbar) */
+.video-tile.is-night-black video {
+  opacity: 0;
+}
+
+.video-tile.is-night-black .night-cam-cover {
+  display: flex;
+  background: #050608;
+  color: #64748b;
+}
+
+/* Spielleiter: Spielerkameras in der Nacht ausgrauen */
+.video-tile.is-night-dimmed video {
+  filter: grayscale(100%) contrast(1.05) brightness(0.55) !important;
+  opacity: 0.85 !important;
+}
+
+.video-tile.is-night-dimmed .night-cam-cover {
+  display: flex;
+  background: rgba(15, 23, 42, 0.28);
+  border-color: #475569;
+  color: #e2e8f0;
+}
