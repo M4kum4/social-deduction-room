@@ -486,9 +486,14 @@ function renderVideoGrid(playerEntries) {
 
     if (streamToAttach) {
       videoEl.srcObject = streamToAttach;
-      videoEl.play().catch(() => {
-        // Autoplay-Fehler ignorieren, falls der Browser noch wartet
-      });
+      videoEl.addEventListener(
+        "loadedmetadata",
+        () => {
+          videoEl.play().catch(() => {});
+        },
+        { once: true }
+      );
+      videoEl.play().catch(() => {});
     }
 
     const labelRow = document.createElement("div");
