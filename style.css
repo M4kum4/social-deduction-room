@@ -266,9 +266,10 @@ input[type="number"]:focus {
   padding: 8px;
 }
 
+/* Orangenen Rahmen beim Spielleiter entfernen */
 .video-tile.is-storyteller {
-  border-color: #f59e0b;
-  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+  border-color: #2d354d;
+  box-shadow: none;
 }
 
 .video-tile video {
@@ -415,14 +416,14 @@ input[type="number"]:focus {
   display: none;
   align-items: center;
   justify-content: center;
-  color: #94a3b8;
+  color: #f1f5f9;
   font-size: 0.85rem;
   font-weight: 600;
   z-index: 5;
   pointer-events: none;
 }
 
-/* Schwarz verdeckt (eigener "Du schläfst"-Screen oder fremde Spieler beim schlafenden Spieler) */
+/* Schwarz verdeckt (nur wenn NICHT ausgegraut/Schwarzweiß) */
 .video-tile.is-night-black:not(.is-night-dimmed) video,
 .video-tile.is-night-blind:not(.is-night-dimmed) video {
   opacity: 0;
@@ -435,17 +436,18 @@ input[type="number"]:focus {
   color: #94a3b8;
 }
 
-/* Schwarzweiß-Ansicht mit "Schläft" (Spielleiter für schlafende Spieler & wacher Spieler für andere) */
+/* Schwarzweiß-Kamerabild mit "Schläft"-Hinweis */
 .video-tile.is-night-dimmed video {
   filter: grayscale(100%) contrast(1.05) brightness(0.75) !important;
-  opacity: 0.9 !important;
+  opacity: 1 !important;
 }
 
 .video-tile.is-night-dimmed .night-cam-cover {
   display: flex;
-  background: rgba(15, 23, 42, 0.32);
-  border-color: #475569;
-  color: #f1f5f9;
+  background: transparent;
+  border-color: transparent;
+  color: #f8fafc;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
 }
 
 /* Rechte Aufwach-Spalte für den Spielleiter */

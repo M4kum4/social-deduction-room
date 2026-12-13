@@ -500,25 +500,22 @@ function renderVideoGrid(playerEntries) {
     nightCover.className = "night-cam-cover";
     let showNightCover = false;
 
-    if (isNightPhase) {
+if (isNightPhase) {
       if (amIStoryteller) {
-        // Spielleiter sieht schlafende Spieler in Schwarzweiß mit "Schläft";
-        // aufgeweckte Spieler erscheinen normal ohne "Wach"-Text.
         if (!isStoryteller && !isThisPlayerAwake) {
+          tile.classList.remove("is-night-black", "is-night-blind");
           tile.classList.add("is-night-dimmed");
           nightCover.textContent = "Schläft";
           showNightCover = true;
         }
       } else if (isMyRoleAwake) {
-        // Aufgewachter Spieler sieht Spielleiter + gleiche Rolle normal,
-        // alle anderen Spieler in Schwarzweiß mit "Schläft".
         if (!isStoryteller && !hasSameRoleAsMe) {
+          tile.classList.remove("is-night-black", "is-night-blind");
           tile.classList.add("is-night-dimmed");
           nightCover.textContent = "Schläft";
           showNightCover = true;
         }
       } else {
-        // Schlafender Spieler sieht eigene Kamera ("Du schläfst") und andere Spieler ("Schläft")
         if (isSelf) {
           tile.classList.add("is-night-black");
           nightCover.textContent = "Du schläfst";
