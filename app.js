@@ -421,7 +421,6 @@ function renderNightOrderColumn(playerEntries, amIStoryteller) {
       const currentlyAwake = latestRoomData.phase === "night" && latestRoomData.awakeRole === roleName;
       const nextAwakeRole = currentlyAwake ? null : roleName;
 
-      // Beim Klick auf eine Rolle in der Nacht-Spalte automatisch in die Nacht wechseln, falls noch am Tag
       await update(ref(db, `rooms/${currentRoomId}`), {
         phase: "night",
         awakeRole: nextAwakeRole
@@ -441,20 +440,28 @@ function renderVideoGrid(playerEntries) {
   const isNightPhase = latestRoomData?.phase === "night";
   const awakeRole = latestRoomData?.awakeRole || null;
 
-  // Prüfen, ob der aktuelle Spieler nachts gerade aufgeweckt wurde
   const isMyRoleAwake =
     isNightPhase &&
     !amIStoryteller &&
     Boolean(me?.gameRole) &&
     awakeRole === me.gameRole;
 
-  // Wenn ein Spieler in der Nacht schläft (und kein Spielleiter ist), geht seine eigene Kamera aus
+  // Spielleiter hat immer Kamera an; tagsüber alle an; nachts nur wenn eigene Rolle wach ist
   const shouldKeepLocalCameraOn = amIStoryteller || !isNightPhase || isMyRoleAwake;
   syncLocalCameraEnabled(shouldKeepLocalCameraOn);
 
   playerEntries.forEach(([id, player]) => {
     const isSelf = id === clientId;
     const isStoryteller = player.role === "storyteller";
+    const isThisPlayerAwake =
+      isNightPhase &&
+      !isStoryteller &&
+      Boolean(player.gameRole) &&
+      awakeRole === player.gameRole;
+    const hasSameRoleAsMe =
+      !isStoryteller &&
+      Boolean(me?.gameRole) &&
+      player.gameRole === me.gameRole;
 
     const tile = document.createElement("div");
     tile.className =
@@ -489,26 +496,44 @@ function renderVideoGrid(playerEntries) {
     tile.appendChild(videoEl);
     tile.appendChild(labelRow);
 
-    // Nacht-Logik:
-    // - Wenn ein Spieler schläft: seine eigene Kamera geht aus ("Du schläfst") und andere Spielerkameras sind schwarz
-    // - Wenn ein Spieler gerade aufgeweckt wurde (seine Rolle ist awakeRole): eigene Kamera + andere Kameras sind sichtbar
-    // - Spielleiter sieht alle Spielerkameras in der Nacht ausgegraut ("Schläft")
-    const showNightBlackToPlayer =
-      isNightPhase && !amIStoryteller && !isStoryteller && (!isSelf || !isMyRoleAwake);
-    const showNightDimToStoryteller = isNightPhase && amIStoryteller && !isStoryteller;
-
     const nightCover = document.createElement("div");
     nightCover.className = "night-cam-cover";
+    let showNightCover = false;
 
-    if (showNightBlackToPlayer) {
-      tile.classList.add("is-night-black");
-      nightCover.textContent = isSelf ? "Du schläfst" : "Nacht – Kamera verborgen";
-    } else if (showNightDimToStoryteller) {
-      tile.classList.add("is-night-dimmed");
-      nightCover.textContent = awakeRole === player.gameRole ? "Wach" : "Schläft";
+    if (isNightPhase) {
+      if (amIStoryteller) {
+        // Spielleiter sieht schlafende Spieler in Schwarzweiß mit "Schläft";
+        // aufgeweckte Spieler erscheinen normal ohne "Wach"-Text.
+        if (!isStoryteller && !isThisPlayerAwake) {
+          tile.classList.add("is-night-dimmed");
+          nightCover.textContent = "Schläft";
+          showNightCover = true;
+        }
+      } else if (isMyRoleAwake) {
+        // Aufgewachter Spieler sieht Spielleiter + gleiche Rolle normal,
+        // alle anderen Spieler in Schwarzweiß mit "Schläft".
+        if (!isStoryteller && !hasSameRoleAsMe) {
+          tile.classList.add("is-night-dimmed");
+          nightCover.textContent = "Schläft";
+          showNightCover = true;
+        }
+      } else {
+        // Schlafender Spieler sieht eigene Kamera ("Du schläfst") und andere Spieler ("Schläft")
+        if (isSelf) {
+          tile.classList.add("is-night-black");
+          nightCover.textContent = "Du schläfst";
+          showNightCover = true;
+        } else if (!isStoryteller) {
+          tile.classList.add("is-night-black");
+          nightCover.textContent = "Schläft";
+          showNightCover = true;
+        }
+      }
     }
 
-    tile.appendChild(nightCover);
+    if (showNightCover) {
+      tile.appendChild(nightCover);
+    }
 
     // Sichtbarkeit der geheimen Spielrolle unter der Kamera:
     // - Spielleiter sieht alle vergebenen Spielerrollen

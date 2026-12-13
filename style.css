@@ -16,6 +16,10 @@ body {
   padding: 32px 16px;
 }
 
+#app.has-night-order {
+  max-width: 1140px;
+}
+
 .card {
   background: #1b2030;
   border: 1px solid #2d354d;
@@ -230,6 +234,19 @@ input[type="number"]:focus {
   border: 1px solid #2d354d;
 }
 
+/* Zweispaltiges Layout für Spielbereich und rechte Aufwach-Spalte */
+.game-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  margin-top: 12px;
+}
+
+.game-main-column {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 /* Video-Grid: align-items: start verhindert, dass Nachbarkacheln beim Aufklappen mitwachsen */
 .video-grid {
   display: grid;
@@ -385,10 +402,7 @@ input[type="number"]:focus {
   border-color: #2e3750;
 }
 
-.video-tile {
-  position: relative;
-}
-
+/* Nacht-Overlay über dem 16:9-Videobereich */
 .night-cam-cover {
   position: absolute;
   top: 8px;
@@ -401,79 +415,40 @@ input[type="number"]:focus {
   display: none;
   align-items: center;
   justify-content: center;
-  color: #64748b;
-  font-size: 0.85rem;
-  font-weight: 600;
-  z-index: 5;
-}
-
-.video-tile.is-night-blind video {
-  opacity: 0;
-}
-
-.video-tile.is-night-blind .night-cam-cover {
-  display: flex;
-}
-
-.night-cam-cover {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  right: 8px;
-  aspect-ratio: 16 / 9;
-  border-radius: 8px;
-  background: #050608;
-  border: 1px solid #1e2436;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  color: #64748b;
+  color: #94a3b8;
   font-size: 0.85rem;
   font-weight: 600;
   z-index: 5;
   pointer-events: none;
 }
 
-/* Spieler: andere Spielerkameras schwarz (eigene Kamera & Spielleiter bleiben sichtbar) */
-.video-tile.is-night-black video {
+/* Schwarz verdeckt (eigener "Du schläfst"-Screen oder fremde Spieler beim schlafenden Spieler) */
+.video-tile.is-night-black:not(.is-night-dimmed) video,
+.video-tile.is-night-blind:not(.is-night-dimmed) video {
   opacity: 0;
 }
 
-.video-tile.is-night-black .night-cam-cover {
+.video-tile.is-night-black:not(.is-night-dimmed) .night-cam-cover,
+.video-tile.is-night-blind:not(.is-night-dimmed) .night-cam-cover {
   display: flex;
   background: #050608;
-  color: #64748b;
+  color: #94a3b8;
 }
 
-/* Spielleiter: Spielerkameras in der Nacht ausgrauen */
+/* Schwarzweiß-Ansicht mit "Schläft" (Spielleiter für schlafende Spieler & wacher Spieler für andere) */
 .video-tile.is-night-dimmed video {
-  filter: grayscale(100%) contrast(1.05) brightness(0.55) !important;
-  opacity: 0.85 !important;
+  filter: grayscale(100%) contrast(1.05) brightness(0.75) !important;
+  opacity: 0.9 !important;
 }
 
 .video-tile.is-night-dimmed .night-cam-cover {
   display: flex;
-  background: rgba(15, 23, 42, 0.28);
+  background: rgba(15, 23, 42, 0.32);
   border-color: #475569;
-  color: #e2e8f0;
+  color: #f1f5f9;
 }
 
-#app.has-night-order {
-  max-width: 1140px;
-}
-
-.game-layout {
-  display: flex;
-  align-items: flex-start;
-  gap: 20px;
-  margin-top: 12px;
-}
-
-.game-main-column {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
+/* Rechte Aufwach-Spalte für den Spielleiter */
 .night-order-panel {
   width: 260px;
   flex: 0 0 260px;
