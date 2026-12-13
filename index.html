@@ -80,20 +80,85 @@
       </p>
     </section>
 
-    <!-- 3. SPIELFELD-ANSICHT (Vorbereitung für Schritt 4) -->
+<!-- 3. SPIELFELD-ANSICHT -->
     <section id="game-view" class="card" hidden>
       <div class="lobby-header">
         <div>
           <span class="badge" id="game-mode-badge">Live</span>
           <h2>Runde läuft – Raum <span id="game-room-code">----</span></h2>
         </div>
+
+        <!-- Steuerung nur für den Spielleiter am rechten Rand -->
+        <div id="storyteller-toolbar" class="storyteller-toolbar" hidden>
+          <button id="open-roles-btn" class="btn btn-secondary" type="button">
+            Rolle Auswählen
+          </button>
+          <button id="deal-roles-start-btn" class="btn btn-success" type="button" disabled>
+            Spiel Starten
+          </button>
+        </div>
       </div>
-      <p class="hint-text">
-        Alle Spieler sind im Raum. In <strong>Schritt 4</strong> schalten wir hier die Facecams und die Kreis-/Grid-Ansicht frei.
+
+      <p id="game-status-banner" class="hint-text">
+        Warte darauf, dass der Spielleiter die Rollen auswählt und das Spiel startet ...
       </p>
-      <div id="game-participants-preview" class="participant-preview"></div>
+
+      <div id="game-participants-preview" class="video-grid"></div>
+
+      <!-- Kleines Fenster am rechten Rand für die Rollen-Auswahl -->
+      <aside id="role-picker-drawer" class="role-drawer" hidden>
+        <div class="role-drawer-header">
+          <h3>Rollen für Werwolf</h3>
+          <button id="close-roles-btn" class="btn btn-secondary btn-small" type="button">✕</button>
+        </div>
+
+        <p class="hint-text">
+          Aktive Spieler (ohne Spielleiter): <strong id="drawer-player-count">0</strong>
+        </p>
+
+        <div class="form-group">
+          <label for="werewolf-count-input">Anzahl Werwölfe (mind. 1)</label>
+          <input id="werewolf-count-input" type="number" min="1" value="1" />
+        </div>
+
+        <div class="form-group">
+          <span class="label-text">Weitere aktive Rollen</span>
+          <div class="role-checkbox-list">
+            <label class="role-check-item">
+              <input type="checkbox" name="special-role" value="Seherin" checked />
+              <span>Seherin</span>
+            </label>
+            <label class="role-check-item">
+              <input type="checkbox" name="special-role" value="Hexe" checked />
+              <span>Hexe</span>
+            </label>
+            <label class="role-check-item">
+              <input type="checkbox" name="special-role" value="Jäger" />
+              <span>Jäger</span>
+            </label>
+            <label class="role-check-item">
+              <input type="checkbox" name="special-role" value="Amor" />
+              <span>Amor</span>
+            </label>
+            <label class="role-check-item">
+              <input type="checkbox" name="special-role" value="Heiler" />
+              <span>Heiler</span>
+            </label>
+            <label class="role-check-item">
+              <input type="checkbox" name="special-role" value="Mädchen" />
+              <span>Blinzelndes Mädchen</span>
+            </label>
+          </div>
+        </div>
+
+        <p id="drawer-summary-text" class="hint-text"></p>
+        <p id="drawer-error-text" class="error-text" hidden></p>
+
+        <button id="confirm-roles-btn" class="btn btn-primary" type="button">
+          Rollen übernehmen
+        </button>
+      </aside>
     </section>
-  </main>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script type="module" src="app.js"></script>

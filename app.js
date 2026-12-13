@@ -8,9 +8,9 @@ import {
   onDisconnect
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
-// DEINEN KOPIERTEN BLOCK AUS DER FIREBASE CONSOLE EINFÜGEN:
+// HIER DEINEN KOPIERTEN BLOCK AUS DER FIREBASE CONSOLE EINFÜGEN:
 const firebaseConfig = {
- apiKey: "AIzaSyCoJ5guqUQhv7X5qJqJbmQbzO7K0lOg4ZI",
+  apiKey: "AIzaSyCoJ5guqUQhv7X5qJqJbmQbzO7K0lOg4ZI",
   authDomain: "werwolf-und-botc-online.firebaseapp.com",
 databaseURL:"https://werwolf-und-botc-online-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "werwolf-und-botc-online",
@@ -52,6 +52,19 @@ const guestWaitingText = document.getElementById("guest-waiting-text");
 const gameModeBadge = document.getElementById("game-mode-badge");
 const gameRoomCodeEl = document.getElementById("game-room-code");
 const gameParticipantsPreview = document.getElementById("game-participants-preview");
+const gameStatusBanner = document.getElementById("game-status-banner");
+
+// Spielleiter-Toolbar & Rollen-Drawer
+const storytellerToolbar = document.getElementById("storyteller-toolbar");
+const openRolesBtn = document.getElementById("open-roles-btn");
+const dealRolesStartBtn = document.getElementById("deal-roles-start-btn");
+const rolePickerDrawer = document.getElementById("role-picker-drawer");
+const closeRolesBtn = document.getElementById("close-roles-btn");
+const drawerPlayerCount = document.getElementById("drawer-player-count");
+const werewolfCountInput = document.getElementById("werewolf-count-input");
+const drawerSummaryText = document.getElementById("drawer-summary-text");
+const drawerErrorText = document.getElementById("drawer-error-text");
+const confirmRolesBtn = document.getElementById("confirm-roles-btn");
 
 // Lokaler Zustand dieses Browsers
 const clientId = "user_" + Math.random().toString(36).substring(2, 9);
@@ -67,6 +80,9 @@ let myPeerId = null;
 let mediaStarted = false;
 const activeCalls = new Map();
 const remoteStreams = new Map();
+
+// Zwischengespeicherte Rollenauswahl des Spielleiters vor dem Austeilen
+let selectedRolePool = null;
 
 function formatGameName(gameKey) {
   if (gameKey === "botc") return "Blood on the Clocktower";
@@ -94,11 +110,79 @@ function showView(activeSection) {
   gameView.hidden = activeSection !== gameView;
 }
 
+function shuffleArray(items) {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function getActivePlayersWithoutStoryteller() {
+  const playersObj = latestRoomData?.players || {};
+  return Object.entries(playersObj).filter(([, p]) => p.role !== "storyteller");
+}
+
+function buildRolePoolFromInputs() {
+  const activePlayers = getActivePlayersWithoutStoryteller();
+  const totalPlayers = activePlayers.length;
+  const wolfCount = Math.max(1, parseInt(werewolfCountInput.value, 10) || 1);
+
+  const checkedSpecials = Array.from(
+    document.querySelectorAll('input[name="special-role"]:checked')
+  ).map((el) => el.value);
+
+  const chosenCount = wolfCount + checkedSpecials.length;
+
+  if (totalPlayers === 0) {
+    return { error: "Es sind noch keine Spieler (außer Spielleiter) im Raum." };
+  }
+  if (wolfCount < 1) {
+    return { error: "Es muss mindestens 1 Werwolf ausgewählt sein." };
+  }
+  if (chosenCount > totalPlayers) {
+    return {
+      error: `Du hast ${chosenCount} Rollen gewählt, aber es gibt nur ${totalPlayers} Spieler.`
+    };
+  }
+
+  const villagersCount = totalPlayers - chosenCount;
+  const pool = [];
+  for (let i = 0; i < wolfCount; i++) pool.push("Werwolf");
+  pool.push(...checkedSpecials);
+  for (let i = 0; i < villagersCount; i++) pool.push("Dorfbewohner");
+
+  return { pool, wolfCount, specials: checkedSpecials, villagersCount, totalPlayers };
+}
+
+function updateDrawerPreview() {
+  const activePlayers = getActivePlayersWithoutStoryteller();
+  drawerPlayerCount.textContent = String(activePlayers.length);
+
+  const result = buildRolePoolFromInputs();
+  if (result.error) {
+    drawerErrorText.textContent = result.error;
+    drawerErrorText.hidden = false;
+    drawerSummaryText.textContent = "";
+    confirmRolesBtn.disabled = true;
+  } else {
+    drawerErrorText.hidden = true;
+    confirmRolesBtn.disabled = false;
+    drawerSummaryText.textContent =
+      `Verteilung für ${result.totalPlayers} Spieler: ` +
+      `${result.wolfCount}x Werwolf` +
+      (result.specials.length ? `, ${result.specials.join(", ")}` : "") +
+      (result.villagersCount > 0 ? `, ${result.villagersCount}x Dorfbewohner` : "");
+  }
+}
+
 async function registerPlayerInRoom(roomId, name, role) {
   const playerRef = ref(db, `rooms/${roomId}/players/${clientId}`);
   await set(playerRef, {
     name: name.trim(),
     role,
+    gameRole: null,
     peerId: myPeerId || null
   });
   onDisconnect(playerRef).remove();
@@ -196,12 +280,18 @@ function renderVideoGrid(playerEntries) {
   gameParticipantsPreview.innerHTML = "";
   gameParticipantsPreview.className = "video-grid";
 
+  const me = latestRoomData?.players?.[clientId];
+  const amIStoryteller = me?.role === "storyteller";
+
   playerEntries.forEach(([id, player]) => {
     const isSelf = id === clientId;
     const isStoryteller = player.role === "storyteller";
 
     const tile = document.createElement("div");
-    tile.className = "video-tile" + (isSelf ? " is-local" : "") + (isStoryteller ? " is-storyteller" : "");
+    tile.className =
+      "video-tile" +
+      (isSelf ? " is-local" : "") +
+      (isStoryteller ? " is-storyteller" : "");
 
     const videoEl = document.createElement("video");
     videoEl.autoplay = true;
@@ -229,6 +319,19 @@ function renderVideoGrid(playerEntries) {
 
     tile.appendChild(videoEl);
     tile.appendChild(labelRow);
+
+    // Sichtbarkeit der geheimen Spielrolle unter der Kamera:
+    // - Spielleiter sieht alle vergebenen Spielerrollen
+    // - Jeder Spieler sieht nur seine eigene Rolle
+    const canSeeGameRole = !isStoryteller && player.gameRole && (amIStoryteller || isSelf);
+    if (canSeeGameRole) {
+      const secretBadge = document.createElement("div");
+      const isWolf = player.gameRole === "Werwolf";
+      secretBadge.className = "secret-role-badge" + (isWolf ? " is-wolf" : "");
+      secretBadge.textContent = `Rolle: ${player.gameRole}`;
+      tile.appendChild(secretBadge);
+    }
+
     gameParticipantsPreview.appendChild(tile);
   });
 }
@@ -258,6 +361,29 @@ function subscribeToRoom(roomId) {
       showView(gameView);
       gameModeBadge.textContent = gameLabel;
       gameRoomCodeEl.textContent = roomId;
+
+      const me = playersObj[clientId];
+      const amIStoryteller = me?.role === "storyteller";
+
+      // Spielleiter-Toolbar nur für den Spielleiter einblenden
+      storytellerToolbar.hidden = !amIStoryteller;
+
+      if (data.roundStarted) {
+        gameStatusBanner.textContent =
+          "Die Rollen sind verteilt! Das Spiel läuft – der Spielleiter leitet die Nacht- und Tagphasen.";
+      } else if (amIStoryteller) {
+        gameStatusBanner.textContent = selectedRolePool
+          ? "Rollen sind bereit. Klicke oben rechts auf „Spiel Starten“, um sie auszuteilen."
+          : "Klicke oben rechts auf „Rolle Auswählen“, um die Rollen für diese Runde festzulegen.";
+      } else {
+        gameStatusBanner.textContent =
+          "Warte darauf, dass der Spielleiter die Rollen auswählt und das Spiel startet ...";
+      }
+
+      if (!rolePickerDrawer.hidden) {
+        updateDrawerPreview();
+      }
+
       initCameraAndPeer(roomId);
       syncPeerConnections(playerEntries);
       renderVideoGrid(playerEntries);
@@ -329,6 +455,63 @@ function subscribeToRoom(roomId) {
   });
 }
 
+// Event: Rollen-Auswahlfenster öffnen / schließen
+openRolesBtn.addEventListener("click", () => {
+  updateDrawerPreview();
+  rolePickerDrawer.hidden = false;
+});
+
+closeRolesBtn.addEventListener("click", () => {
+  rolePickerDrawer.hidden = true;
+});
+
+werewolfCountInput.addEventListener("input", updateDrawerPreview);
+document.querySelectorAll('input[name="special-role"]').forEach((checkbox) => {
+  checkbox.addEventListener("change", updateDrawerPreview);
+});
+
+// Event: Rollenauswahl bestätigen -> schaltet "Spiel Starten" frei
+confirmRolesBtn.addEventListener("click", () => {
+  const result = buildRolePoolFromInputs();
+  if (result.error) {
+    drawerErrorText.textContent = result.error;
+    drawerErrorText.hidden = false;
+    return;
+  }
+
+  selectedRolePool = result.pool;
+  rolePickerDrawer.hidden = true;
+  dealRolesStartBtn.disabled = false;
+  gameStatusBanner.textContent =
+    "Rollen sind bereit! Klicke oben rechts auf „Spiel Starten“, um sie zufällig zu verteilen.";
+});
+
+// Event: Spielleiter startet die Werwolf-Runde und verteilt die Rollen zufällig
+dealRolesStartBtn.addEventListener("click", async () => {
+  if (!currentRoomId || !latestRoomData || !selectedRolePool) return;
+
+  const activePlayers = getActivePlayersWithoutStoryteller();
+  if (activePlayers.length !== selectedRolePool.length) {
+    gameStatusBanner.textContent =
+      "Die Spieleranzahl hat sich geändert – bitte öffne „Rolle Auswählen“ noch einmal kurz.";
+    dealRolesStartBtn.disabled = true;
+    return;
+  }
+
+  const shuffledRoles = shuffleArray(selectedRolePool);
+  const updates = {
+    [`rooms/${currentRoomId}/roundStarted`]: true
+  };
+
+  activePlayers.forEach(([playerId], index) => {
+    updates[`rooms/${currentRoomId}/players/${playerId}/gameRole`] = shuffledRoles[index];
+  });
+
+  dealRolesStartBtn.disabled = true;
+  await update(ref(db), updates);
+});
+
+// Event: Raum erstellen
 createRoomBtn.addEventListener("click", async () => {
   const hostName = hostNameInput.value.trim();
   if (!hostName) {
@@ -354,6 +537,7 @@ createRoomBtn.addEventListener("click", async () => {
     await set(ref(db, `rooms/${newRoomId}`), {
       game: selectedGame,
       status: "lobby",
+      roundStarted: false,
       createdAt: Date.now()
     });
 
@@ -368,6 +552,7 @@ createRoomBtn.addEventListener("click", async () => {
   }
 });
 
+// Event: Einladungslink kopieren
 copyLinkBtn.addEventListener("click", async () => {
   if (!currentRoomId) return;
   const inviteUrl = getInviteUrl(currentRoomId);
@@ -381,6 +566,7 @@ copyLinkBtn.addEventListener("click", async () => {
   }
 });
 
+// Event: Freund tritt über Link bei
 joinRoomBtn.addEventListener("click", async () => {
   if (!currentRoomId) return;
   const guestName = guestNameInput.value.trim();
@@ -396,6 +582,7 @@ joinRoomBtn.addEventListener("click", async () => {
   joinRoomBtn.disabled = false;
 });
 
+// Event: Lobby -> Live-Ansicht wechseln
 startGameBtn.addEventListener("click", async () => {
   if (!currentRoomId || !isHost || !latestRoomData) return;
 
