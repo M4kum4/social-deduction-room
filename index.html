@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Werwolf &amp; Blood on the Clocktower</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="app">
+    <!-- 1. START-ANSICHT -->
+    <section id="start-view" class="card">
+      <h1>Neuen Spielraum erstellen</h1>
+      <p class="subtitle">Kostenlos online mit Freunden spielen</p>
+
+      <div class="form-group">
+        <label for="host-name-input">Dein Name</label>
+        <input id="host-name-input" type="text" placeholder="z. B. Alex" maxlength="24" />
+      </div>
+
+      <div class="form-group">
+        <span class="label-text">Spiel auswählen</span>
+        <div class="game-choices">
+          <label class="choice-card">
+            <input type="radio" name="game" value="werwolf" checked />
+            <strong>Werwolf</strong>
+            <span>Dorfbewohner gegen Werwölfe</span>
+          </label>
+          <label class="choice-card">
+            <input type="radio" name="game" value="botc" />
+            <strong>Blood on the Clocktower</strong>
+            <span>Soziales Deduktionsspiel mit Erzähler</span>
+          </label>
+        </div>
+      </div>
+
+      <button id="create-room-btn" class="btn btn-primary" type="button">Raum erstellen</button>
+      <p id="start-error" class="error-text" hidden></p>
+    </section>
+
+    <!-- 2. LOBBY-ANSICHT -->
+    <section id="lobby-view" class="card" hidden>
+      <div class="lobby-header">
+        <div>
+          <span class="badge" id="lobby-game-badge">Spiel</span>
+          <h2>Raum <span id="lobby-room-code">----</span></h2>
+        </div>
+        <button id="copy-link-btn" class="btn btn-secondary" type="button">Einladungslink kopieren</button>
+      </div>
+      <p id="copy-feedback" class="hint-text" hidden>Link in die Zwischenablage kopiert!</p>
+
+      <!-- Beitrittsformular für eingeladene Freunde (falls noch kein Name gesetzt ist) -->
+      <div id="join-box" class="join-box" hidden>
+        <label for="guest-name-input">Deinem Raum beitreten – gib deinen Namen ein:</label>
+        <div class="inline-row">
+          <input id="guest-name-input" type="text" placeholder="Dein Spielername" maxlength="24" />
+          <button id="join-room-btn" class="btn btn-primary" type="button">Beitreten</button>
+        </div>
+        <p id="join-error" class="error-text" hidden></p>
+      </div>
+
+      <h3>Teilnehmer (<span id="player-count">0</span>)</h3>
+      <p id="storyteller-rule-hint" class="hint-text">
+        Wähle genau eine Person als <strong>Spielleiter / Erzähler</strong> aus. Alle anderen sind <strong>Spieler</strong>.
+      </p>
+
+      <ul id="player-list" class="player-list"></ul>
+
+      <div id="host-controls" class="host-controls" hidden>
+        <button id="start-game-btn" class="btn btn-success" type="button" disabled>
+          Spiel starten
+        </button>
+        <p id="start-condition-text" class="hint-text">
+          Bitte zuerst genau 1 Spielleiter / Erzähler festlegen.
+        </p>
+      </div>
+
+      <p id="guest-waiting-text" class="hint-text" hidden>
+        Warte darauf, dass der Host das Spiel startet ...
+      </p>
+    </section>
+
+    <!-- 3. SPIELFELD-ANSICHT (Vorbereitung für Schritt 4) -->
+    <section id="game-view" class="card" hidden>
+      <div class="lobby-header">
+        <div>
+          <span class="badge" id="game-mode-badge">Live</span>
+          <h2>Runde läuft – Raum <span id="game-room-code">----</span></h2>
+        </div>
+      </div>
+      <p class="hint-text">
+        Alle Spieler sind im Raum. In <strong>Schritt 4</strong> schalten wir hier die Facecams und die Kreis-/Grid-Ansicht frei.
+      </p>
+      <div id="game-participants-preview" class="participant-preview"></div>
+    </section>
+  </main>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script type="module" src="app.js"></script>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
