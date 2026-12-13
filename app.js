@@ -12,7 +12,7 @@ import {
 const firebaseConfig = {
   apiKey: "AIzaSyCoJ5guqUQhv7X5qJqJbmQbzO7K0lOg4ZI",
   authDomain: "werwolf-und-botc-online.firebaseapp.com",
-databaseURL:"https://werwolf-und-botc-online-default-rtdb.europe-west1.firebasedatabase.app",
+  databaseURL: "https://werwolf-und-botc-online-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "werwolf-und-botc-online",
   storageBucket: "werwolf-und-botc-online.firebasestorage.app",
   messagingSenderId: "976937496145",
@@ -399,64 +399,6 @@ function renderVideoGrid(playerEntries) {
         });
 
         if (!alreadyOpen) {
-          infoPanel.classList.add("is-open");
-          roleBtn.setAttribute("aria-expanded", "true");
-          roleBtn.textContent = `Rolle: ${player.gameRole} ▲`;
-        }
-      });
-
-      tile.appendChild(roleBtn);
-      tile.appendChild(infoPanel);
-    }
-
-    gameParticipantsPreview.appendChild(tile);
-  });
-}
-
-    const labelRow = document.createElement("div");
-    labelRow.className = "video-label";
-
-    const nameStrong = document.createElement("strong");
-    nameStrong.textContent = player.name + (isSelf ? " (Du)" : "");
-
-    const roleSpan = document.createElement("span");
-    roleSpan.className = "role-pill " + (isStoryteller ? "role-storyteller" : "role-player");
-    roleSpan.textContent = isStoryteller ? "Spielleiter / Erzähler" : "Spieler";
-
-    labelRow.appendChild(nameStrong);
-    labelRow.appendChild(roleSpan);
-
-    tile.appendChild(videoEl);
-    tile.appendChild(labelRow);
-
-    // Sichtbarkeit der geheimen Spielrolle unter der Kamera:
-    // - Spielleiter sieht alle vergebenen Spielerrollen
-    // - Jeder Spieler sieht nur seine eigene Rolle
-    const canSeeGameRole = !isStoryteller && player.gameRole && (amIStoryteller || isSelf);
-    if (canSeeGameRole) {
-      const roleBtn = document.createElement("button");
-      roleBtn.type = "button";
-      const isWolf = player.gameRole === "Werwolf";
-      const isOpen = openRoleInfoIds.has(id);
-
-      roleBtn.className = "secret-role-btn" + (isWolf ? " is-wolf" : "");
-      roleBtn.setAttribute("aria-expanded", String(isOpen));
-      roleBtn.textContent = `Rolle: ${player.gameRole} ${isOpen ? "▲" : "▼"}`;
-
-      const infoPanel = document.createElement("div");
-      infoPanel.className = "role-info-panel" + (isOpen ? " is-open" : "");
-      infoPanel.textContent =
-        ROLE_DESCRIPTIONS[player.gameRole] ||
-        "Für diese Rolle ist aktuell keine Beschreibung hinterlegt.";
-
-      roleBtn.addEventListener("click", () => {
-        if (openRoleInfoIds.has(id)) {
-          openRoleInfoIds.delete(id);
-          infoPanel.classList.remove("is-open");
-          roleBtn.setAttribute("aria-expanded", "false");
-          roleBtn.textContent = `Rolle: ${player.gameRole} ▼`;
-        } else {
-          openRoleInfoIds.add(id);
           infoPanel.classList.add("is-open");
           roleBtn.setAttribute("aria-expanded", "true");
           roleBtn.textContent = `Rolle: ${player.gameRole} ▲`;
