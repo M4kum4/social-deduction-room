@@ -49,7 +49,8 @@ label, .label-text {
   margin-bottom: 8px;
 }
 
-input[type="text"] {
+input[type="text"],
+input[type="number"] {
   width: 100%;
   padding: 11px 14px;
   border-radius: 8px;
@@ -59,7 +60,8 @@ input[type="text"] {
   font-size: 1rem;
 }
 
-input[type="text"]:focus {
+input[type="text"]:focus,
+input[type="number"]:focus {
   outline: 2px solid #6366f1;
   border-color: #6366f1;
 }
@@ -93,7 +95,7 @@ input[type="text"]:focus {
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.15s ease;
+  transition: opacity 0.15s ease, background 0.15s ease;
 }
 
 .btn:disabled {
@@ -114,6 +116,15 @@ input[type="text"]:focus {
 .btn-success {
   background: #16a34a;
   color: #ffffff;
+}
+
+.btn-danger {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #b91c1c;
 }
 
 .btn-small {
@@ -219,15 +230,18 @@ input[type="text"]:focus {
   border: 1px solid #2d354d;
 }
 
+/* Video-Grid: align-items: start verhindert, dass Nachbarkacheln beim Aufklappen mitwachsen */
 .video-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: start;
   gap: 16px;
   margin-top: 16px;
 }
 
 .video-tile {
   position: relative;
+  align-self: start;
   background: #11141d;
   border: 2px solid #2d354d;
   border-radius: 12px;
@@ -269,6 +283,10 @@ input[type="text"]:focus {
   margin-left: auto;
 }
 
+.storyteller-toolbar[hidden] {
+  display: none !important;
+}
+
 .role-drawer {
   position: fixed;
   top: 24px;
@@ -296,16 +314,6 @@ input[type="text"]:focus {
   margin: 0;
 }
 
-input[type="number"] {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid #374151;
-  background: #11141d;
-  color: #f9fafb;
-  font-size: 1rem;
-}
-
 .role-checkbox-list {
   display: flex;
   flex-direction: column;
@@ -323,37 +331,6 @@ input[type="number"] {
   cursor: pointer;
   font-weight: 500;
   margin-bottom: 0;
-}
-
-.secret-role-badge {
-  margin-top: 8px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: #272145;
-  border: 1px solid #6366f1;
-  color: #e0e7ff;
-  font-size: 0.88rem;
-  font-weight: 700;
-  text-align: center;
-}
-
-.secret-role-badge.is-wolf {
-  background: #451a1a;
-  border-color: #ef4444;
-  color: #fecaca;
-}
-
-.btn-danger {
-  background: #dc2626;
-  color: #ffffff;
-}
-
-.btn-danger:hover:not(:disabled) {
-  background: #b91c1c;
-}
-
-.storyteller-toolbar[hidden] {
-  display: none !important;
 }
 
 .secret-role-btn {
@@ -406,12 +383,4 @@ input[type="number"] {
   margin-top: 6px;
   padding: 10px;
   border-color: #2e3750;
-}
-
-.video-grid {
-  align-items: start;
-}
-
-.video-tile {
-  align-self: start;
 }
