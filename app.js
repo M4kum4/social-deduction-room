@@ -358,6 +358,79 @@ function renderVideoGrid(playerEntries) {
 
     // Sichtbarkeit der geheimen Spielrolle unter der Kamera:
     // - Spielleiter sieht alle vergebenen Spielerrollen
+    // - Spieler sieht nur seine eigene Rolle
+    const canSeeGameRole = !isStoryteller && player.gameRole && (amIStoryteller || isSelf);
+    if (canSeeGameRole) {
+      const roleBtn = document.createElement("button");
+      roleBtn.type = "button";
+      const isWolf = player.gameRole === "Werwolf";
+      const isOpen = openRoleInfoIds.has(id);
+
+      roleBtn.className = "secret-role-btn" + (isWolf ? " is-wolf" : "");
+      roleBtn.setAttribute("aria-expanded", String(isOpen));
+      roleBtn.textContent = `Rolle: ${player.gameRole} ${isOpen ? "▲" : "▼"}`;
+
+      const infoPanel = document.createElement("div");
+      infoPanel.className = "role-info-panel" + (isOpen ? " is-open" : "");
+      infoPanel.textContent =
+        ROLE_DESCRIPTIONS[player.gameRole] ||
+        "Für diese Rolle ist aktuell keine Beschreibung hinterlegt.";
+
+      roleBtn.addEventListener("click", () => {
+        // Normale Spieler dürfen nur ihre eigene Rolle aufklappen
+        if (!amIStoryteller && !isSelf) return;
+
+        const alreadyOpen = openRoleInfoIds.has(id);
+        // Nur das aktuell angeklickte Fenster offen lassen
+        openRoleInfoIds.clear();
+        if (!alreadyOpen) {
+          openRoleInfoIds.add(id);
+        }
+
+        // Alle Panels & Buttons im Grid synchronisieren, ohne die Video-Streams neu zu laden
+        gameParticipantsPreview.querySelectorAll(".role-info-panel").forEach((panel) => {
+          panel.classList.remove("is-open");
+        });
+        gameParticipantsPreview.querySelectorAll(".secret-role-btn").forEach((btn) => {
+          btn.setAttribute("aria-expanded", "false");
+          if (btn.textContent) {
+            btn.textContent = btn.textContent.replace(" ▲", " ▼");
+          }
+        });
+
+        if (!alreadyOpen) {
+          infoPanel.classList.add("is-open");
+          roleBtn.setAttribute("aria-expanded", "true");
+          roleBtn.textContent = `Rolle: ${player.gameRole} ▲`;
+        }
+      });
+
+      tile.appendChild(roleBtn);
+      tile.appendChild(infoPanel);
+    }
+
+    gameParticipantsPreview.appendChild(tile);
+  });
+}
+
+    const labelRow = document.createElement("div");
+    labelRow.className = "video-label";
+
+    const nameStrong = document.createElement("strong");
+    nameStrong.textContent = player.name + (isSelf ? " (Du)" : "");
+
+    const roleSpan = document.createElement("span");
+    roleSpan.className = "role-pill " + (isStoryteller ? "role-storyteller" : "role-player");
+    roleSpan.textContent = isStoryteller ? "Spielleiter / Erzähler" : "Spieler";
+
+    labelRow.appendChild(nameStrong);
+    labelRow.appendChild(roleSpan);
+
+    tile.appendChild(videoEl);
+    tile.appendChild(labelRow);
+
+    // Sichtbarkeit der geheimen Spielrolle unter der Kamera:
+    // - Spielleiter sieht alle vergebenen Spielerrollen
     // - Jeder Spieler sieht nur seine eigene Rolle
     const canSeeGameRole = !isStoryteller && player.gameRole && (amIStoryteller || isSelf);
     if (canSeeGameRole) {
