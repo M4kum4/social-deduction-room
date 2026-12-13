@@ -80,7 +80,7 @@
       </p>
     </section>
 
-<!-- 3. SPIELFELD-ANSICHT -->
+    <!-- 3. SPIELFELD-ANSICHT -->
     <section id="game-view" class="card" hidden>
       <div class="lobby-header">
         <div>
@@ -90,7 +90,7 @@
 
         <!-- Steuerung ausschließlich für den Spielleiter -->
         <div id="storyteller-toolbar" class="storyteller-toolbar" hidden>
-	  <button id="toggle-phase-btn" class="btn btn-secondary" type="button">
+          <button id="toggle-phase-btn" class="btn btn-secondary" type="button">
             Zur Nacht wechseln
           </button>
           <button id="open-roles-btn" class="btn btn-secondary" type="button">
@@ -109,7 +109,19 @@
         Warte darauf, dass der Spielleiter die Rollen auswählt und das Spiel startet ...
       </p>
 
-      <div id="game-participants-preview" class="video-grid"></div>
+      <div class="game-layout">
+        <div class="game-main-column">
+          <div id="game-participants-preview" class="video-grid"></div>
+        </div>
+
+        <aside id="night-order-panel" class="night-order-panel" hidden>
+          <h3>Aufwach-Reihenfolge (Nacht)</h3>
+          <p class="hint-text night-order-hint">
+            Klicke auf eine Rolle, um die Spieler aufzuwecken. Erneuter Klick lässt sie wieder einschlafen.
+          </p>
+          <div id="night-order-list" class="night-order-list"></div>
+        </aside>
+      </div>
 
       <!-- Kleines Fenster am rechten Rand für die Rollen-Auswahl -->
       <aside id="role-picker-drawer" class="role-drawer" hidden>
@@ -174,8 +186,7 @@
         </button>
       </aside>
     </section>
-
-</main>
+  </main>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script type="module" src="./app.js"></script>
