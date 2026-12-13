@@ -384,3 +384,33 @@ input[type="number"]:focus {
   padding: 10px;
   border-color: #2e3750;
 }
+
+.video-tile {
+  position: relative;
+}
+
+.night-cam-cover {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: #050608;
+  border: 1px solid #1e2436;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 600;
+  z-index: 5;
+}
+
+.video-tile.is-night-blind video {
+  opacity: 0;
+}
+
+.video-tile.is-night-blind .night-cam-cover {
+  display: flex;
+}

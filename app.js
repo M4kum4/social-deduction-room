@@ -78,6 +78,7 @@ const gameStatusBanner = document.getElementById("game-status-banner");
 
 // Spielleiter-Toolbar & Rollen-Drawer
 const storytellerToolbar = document.getElementById("storyteller-toolbar");
+const togglePhaseBtn = document.getElementById("toggle-phase-btn");
 const openRolesBtn = document.getElementById("open-roles-btn");
 const dealRolesStartBtn = document.getElementById("deal-roles-start-btn");
 const endRoundBtn = document.getElementById("end-round-btn");
@@ -334,6 +335,8 @@ function renderVideoGrid(playerEntries) {
     videoEl.playsInline = true;
     videoEl.muted = true;
 
+    const isNightPhase = latestRoomData?.phase === "night";
+
     if (isSelf && localStream) {
       videoEl.srcObject = localStream;
     } else if (player.peerId && remoteStreams.has(player.peerId)) {
@@ -355,6 +358,17 @@ function renderVideoGrid(playerEntries) {
 
     tile.appendChild(videoEl);
     tile.appendChild(labelRow);
+
+// In der Nacht sehen Spieler andere Spieler nicht (Kameras werden schwarz)
+    const hideCameraForNight = isNightPhase && !isStoryteller && !amIStoryteller;
+    if (hideCameraForNight) {
+      tile.classList.add("is-night-blind");
+    }
+
+    const nightCover = document.createElement("div");
+    nightCover.className = "night-cam-cover";
+    nightCover.textContent = "Nacht – Kamera verborgen";
+    tile.appendChild(nightCover);
 
     // Sichtbarkeit der geheimen Spielrolle unter der Kamera:
     // - Spielleiter sieht alle vergebenen Spielerrollen
@@ -444,6 +458,11 @@ function subscribeToRoom(roomId) {
 
       // Spielleiter-Toolbar nur für den Spielleiter sichtbar machen
       storytellerToolbar.hidden = !amIStoryteller;
+	const currentPhase = data.phase === "night" ? "night" : "day";
+      if (amIStoryteller) {
+        togglePhaseBtn.textContent =
+          currentPhase === "night" ? "Zum Tag wechseln" : "Zur Nacht wechseln";
+      }
       if (!amIStoryteller) {
         rolePickerDrawer.hidden = true;
       } else {
@@ -549,6 +568,16 @@ function subscribeToRoom(roomId) {
   });
 }
 
+// Event: Spielleiter wechselt zwischen Tag und Nacht
+togglePhaseBtn.addEventListener("click", async () => {
+  if (!currentRoomId || !latestRoomData) return;
+
+  const nextPhase = latestRoomData.phase === "night" ? "day" : "night";
+  await update(ref(db, `rooms/${currentRoomId}`), {
+    phase: nextPhase
+  });
+});
+
 // Event: Rollen-Auswahlfenster öffnen / schließen
 openRolesBtn.addEventListener("click", () => {
   updateDrawerPreview();
@@ -612,7 +641,8 @@ endRoundBtn.addEventListener("click", async () => {
 
   const playersObj = latestRoomData.players || {};
   const updates = {
-    [`rooms/${currentRoomId}/roundStarted`]: false
+    [`rooms/${currentRoomId}/roundStarted`]: false,
+    [`rooms/${currentRoomId}/phase`]: "day"
   };
 
   Object.keys(playersObj).forEach((playerId) => {
@@ -655,6 +685,7 @@ createRoomBtn.addEventListener("click", async () => {
       game: selectedGame,
       status: "lobby",
       roundStarted: false,
+      phase: "day",
       createdAt: Date.now()
     });
 
