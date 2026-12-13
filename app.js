@@ -227,7 +227,6 @@ async function registerPlayerInRoom(roomId, name, role) {
 
 async function initCameraAndPeer(roomId) {
   if (mediaStarted) return;
-  mediaStarted = true;
 
   if (!window.Peer) {
     console.error("PeerJS wurde nicht geladen. Prüfe das <script>-Tag in index.html.");
@@ -235,39 +234,54 @@ async function initCameraAndPeer(roomId) {
   }
 
   try {
-    // Nur Kamera aktivieren, Mikrofon bewusst deaktiviert (audio: false)
+    // Zuerst Kamera ohne Mikrofon anfordern
     localStream = await navigator.mediaDevices.getUserMedia({
       video: true,
       audio: false
     });
-  } catch (err) {
-    console.error("Kamera wurde abgelehnt oder nicht gefunden:", err);
-    localStream = null;
+  } catch (firstErr) {
+    console.warn("Kamera mit audio: false fehlgeschlagen, versuche video: true:", firstErr);
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({
+        video: true
+      });
+    } catch (secondErr) {
+      console.error("Kamera wurde abgelehnt oder nicht gefunden:", secondErr);
+      localStream = null;
+    }
   }
 
-  peerInstance = new window.Peer();
+  if (localStream) {
+    mediaStarted = true;
+  }
 
-  peerInstance.on("open", async (id) => {
-    myPeerId = id;
-    if (currentRoomId && hasJoined) {
-      await update(ref(db, `rooms/${roomId}/players/${clientId}`), {
-        peerId: myPeerId
-      });
-    }
-    if (latestRoomData?.players) {
-      syncPeerConnections(Object.entries(latestRoomData.players));
-      renderVideoGrid(Object.entries(latestRoomData.players));
-    }
-  });
+  if (!peerInstance) {
+    peerInstance = new window.Peer();
 
-  peerInstance.on("call", (call) => {
-    call.answer(localStream || undefined);
-    setupCallListeners(call);
-  });
+    peerInstance.on("open", async (id) => {
+      myPeerId = id;
+      if (currentRoomId && hasJoined) {
+        await update(ref(db, `rooms/${roomId}/players/${clientId}`), {
+          peerId: myPeerId
+        });
+      }
+      if (latestRoomData?.players) {
+        syncPeerConnections(Object.entries(latestRoomData.players));
+        renderVideoGrid(Object.entries(latestRoomData.players));
+      }
+    });
 
-  peerInstance.on("error", (err) => {
-    console.error("PeerJS-Fehler:", err);
-  });
+    peerInstance.on("call", (call) => {
+      call.answer(localStream || undefined);
+      setupCallListeners(call);
+    });
+
+    peerInstance.on("error", (err) => {
+      console.error("PeerJS-Fehler:", err);
+    });
+  } else if (localStream && latestRoomData?.players) {
+    renderVideoGrid(Object.entries(latestRoomData.players));
+  }
 }
 
 function setupCallListeners(call) {
