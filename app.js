@@ -66,6 +66,11 @@ const guestNameInput = document.getElementById("guest-name-input");
 const joinRoomBtn = document.getElementById("join-room-btn");
 const joinError = document.getElementById("join-error");
 
+const liveJoinBox = document.getElementById("live-join-box");
+const liveGuestNameInput = document.getElementById("live-guest-name-input");
+const liveJoinRoomBtn = document.getElementById("live-join-room-btn");
+const liveJoinError = document.getElementById("live-join-error");
+
 const playerCountEl = document.getElementById("player-count");
 const playerListEl = document.getElementById("player-list");
 const hostControlsEl = document.getElementById("host-controls");
@@ -489,6 +494,7 @@ function subscribeToRoom(roomId) {
     const displayRoomName = data.roomName || roomId;
     const playersObj = data.players || {};
     const playerEntries = Object.entries(playersObj);
+    const isAlreadyInRoom = hasJoined || Boolean(playersObj[clientId]);
 
     const storytellers = playerEntries.filter(([, p]) => p.role === "storyteller");
     const hasExactlyOneStoryteller = storytellers.length === 1;
@@ -499,6 +505,10 @@ function subscribeToRoom(roomId) {
       showView(gameView);
       gameModeBadge.textContent = gameLabel;
       gameRoomCodeEl.textContent = displayRoomName;
+
+      if (liveJoinBox) {
+        liveJoinBox.hidden = isAlreadyInRoom;
+      }
 
       const me = playersObj[clientId];
       const amIStoryteller = me?.role === "storyteller";
@@ -519,7 +529,10 @@ function subscribeToRoom(roomId) {
         openRoleInfoIds.clear();
       }
 
-      if (data.roundStarted) {
+      if (!isAlreadyInRoom) {
+        gameStatusBanner.textContent =
+          "Gib oben deinen Namen ein, um dem laufenden Raum als Spieler beizutreten.";
+      } else if (data.roundStarted) {
         gameStatusBanner.textContent =
           "Die Rollen sind verteilt! Klicke auf deine Rolle unter der Kamera, um ihre Fähigkeit zu lesen.";
       } else if (amIStoryteller) {
@@ -535,12 +548,17 @@ function subscribeToRoom(roomId) {
         updateDrawerPreview();
       }
 
-      initCameraAndPeer(roomId);
+      if (isAlreadyInRoom) {
+        initCameraAndPeer(roomId);
+      }
       syncPeerConnections(playerEntries);
       renderVideoGrid(playerEntries);
       return;
     }
 
+    if (liveJoinBox) {
+      liveJoinBox.hidden = true;
+    }
     storytellerToolbar.hidden = true;
     rolePickerDrawer.hidden = true;
 
@@ -548,7 +566,7 @@ function subscribeToRoom(roomId) {
     lobbyGameBadge.textContent = gameLabel;
     lobbyRoomCode.textContent = displayRoomName;
 
-    joinBox.hidden = hasJoined || Boolean(playersObj[clientId]);
+    joinBox.hidden = isAlreadyInRoom;
 
     playerCountEl.textContent = String(playerEntries.length);
     playerListEl.innerHTML = "";
@@ -741,7 +759,7 @@ copyLinkBtn.addEventListener("click", async () => {
   await copyInviteLink(copyFeedback);
 });
 
-// Event: Freund tritt über Link bei
+// Event: Freund tritt in der Lobby über Link bei
 joinRoomBtn.addEventListener("click", async () => {
   if (!currentRoomId) return;
   const guestName = guestNameInput.value.trim();
@@ -755,6 +773,30 @@ joinRoomBtn.addEventListener("click", async () => {
   joinRoomBtn.disabled = true;
   await registerPlayerInRoom(currentRoomId, guestName, "player");
   joinRoomBtn.disabled = false;
+});
+
+// Event: Freund tritt einem bereits laufenden Raum über Link bei
+liveJoinRoomBtn?.addEventListener("click", async () => {
+  if (!currentRoomId) return;
+  const guestName = liveGuestNameInput?.value.trim() || "";
+  if (!guestName) {
+    if (liveJoinError) {
+      liveJoinError.textContent = "Bitte gib einen Namen ein.";
+      liveJoinError.hidden = false;
+    }
+    return;
+  }
+
+  if (liveJoinError) {
+    liveJoinError.hidden = true;
+  }
+  liveJoinRoomBtn.disabled = true;
+  try {
+    await registerPlayerInRoom(currentRoomId, guestName, "player");
+    await initCameraAndPeer(currentRoomId);
+  } finally {
+    liveJoinRoomBtn.disabled = false;
+  }
 });
 
 // Event: Lobby -> Live-Ansicht wechseln
