@@ -95,7 +95,9 @@ const gameRoomCodeEl = document.getElementById("game-room-code");
 const gameParticipantsPreview = document.getElementById("game-participants-preview");
 const gameStatusBanner = document.getElementById("game-status-banner");
 
-// Rechte Spalte für den Spielleiter
+// Linke Spalte (Stimmenstand für den Spielleiter) & rechte Spalte (Nachtzyklus)
+const voteTallyPanel = document.getElementById("vote-tally-panel");
+const voteTallyList = document.getElementById("vote-tally-list");
 const nightOrderPanel = document.getElementById("night-order-panel");
 const togglePhaseBtn = document.getElementById("toggle-phase-btn");
 const nightOrderList = document.getElementById("night-order-list");
@@ -389,6 +391,64 @@ function syncPeerConnections(playerEntries) {
   });
 }
 
+function syncLeftColumn(playerEntries, amIStoryteller) {
+  if (!amIStoryteller || !voteTallyPanel || !voteTallyList) {
+    if (voteTallyPanel) voteTallyPanel.hidden = true;
+    if (voteTallyList) voteTallyList.innerHTML = "";
+    appContainer?.classList.remove("has-vote-tally");
+    return;
+  }
+
+  const playersMap = new Map(playerEntries);
+  const voteCounts = new Map();
+
+  playerEntries.forEach(([, voter]) => {
+    if (voter.role === "storyteller") return;
+    const targetId = voter.votedFor;
+    if (!targetId) return;
+    const targetPlayer = playersMap.get(targetId);
+    if (!targetPlayer || targetPlayer.role === "storyteller") return;
+
+    voteCounts.set(targetId, (voteCounts.get(targetId) || 0) + 1);
+  });
+
+  if (voteCounts.size === 0) {
+    voteTallyPanel.hidden = true;
+    voteTallyList.innerHTML = "";
+    appContainer?.classList.remove("has-vote-tally");
+    return;
+  }
+
+  const sortedVotes = Array.from(voteCounts.entries())
+    .map(([targetId, count]) => ({
+      name: playersMap.get(targetId)?.name || "",
+      count
+    }))
+    .filter((entry) => entry.name)
+    .sort((a, b) => {
+      if (b.count !== a.count) return b.count - a.count;
+      return a.name.localeCompare(b.name, "de");
+    });
+
+  if (sortedVotes.length === 0) {
+    voteTallyPanel.hidden = true;
+    voteTallyList.innerHTML = "";
+    appContainer?.classList.remove("has-vote-tally");
+    return;
+  }
+
+  voteTallyPanel.hidden = false;
+  appContainer?.classList.add("has-vote-tally");
+  voteTallyList.innerHTML = "";
+
+  sortedVotes.forEach(({ count, name }) => {
+    const item = document.createElement("div");
+    item.className = "vote-tally-item";
+    item.textContent = `${count}: ${name}`;
+    voteTallyList.appendChild(item);
+  });
+}
+
 function syncRightColumn(playerEntries, amIStoryteller, isNightPhase) {
   if (!amIStoryteller || !nightOrderPanel || !togglePhaseBtn) {
     if (nightOrderPanel) nightOrderPanel.hidden = true;
@@ -677,9 +737,7 @@ function renderVideoGrid(playerEntries) {
       videoEl.srcObject = null;
     }
 
-    // Anzeige des gewählten Spielers in der Facecam der wählenden Person:
-    // Vor Freigabe ("Votes zeigen") sehen es nur der wählende Spieler selbst und der Spielleiter.
-    // Nach Freigabe sehen es alle Spieler.
+    // Anzeige des gewählten Spielers in der Facecam der wählenden Person
     const votedTargetId = !isStoryteller ? player.votedFor : null;
     const votedTarget = votedTargetId ? playersObj[votedTargetId] : null;
     const canSeeThisVote = Boolean(
@@ -840,11 +898,13 @@ function subscribeToRoom(roomId) {
         initCameraAndPeer(roomId);
       }
       syncPeerConnections(playerEntries);
+      syncLeftColumn(playerEntries, amIStoryteller);
       syncRightColumn(playerEntries, amIStoryteller, isNightPhase);
       renderVideoGrid(playerEntries);
       return;
     }
 
+    syncLeftColumn([], false);
     syncRightColumn([], false, false);
     if (liveJoinBox) {
       liveJoinBox.hidden = true;
