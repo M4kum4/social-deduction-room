@@ -83,6 +83,10 @@ const gameRoomCodeEl = document.getElementById("game-room-code");
 const gameParticipantsPreview = document.getElementById("game-participants-preview");
 const gameStatusBanner = document.getElementById("game-status-banner");
 
+// Rechte Spalte für den Spielleiter
+const nightOrderPanel = document.getElementById("night-order-panel");
+const togglePhaseBtn = document.getElementById("toggle-phase-btn");
+
 // Spielleiter-Toolbar & Rollen-Drawer
 const storytellerToolbar = document.getElementById("storyteller-toolbar");
 const inviteGameBtn = document.getElementById("invite-game-btn");
@@ -368,12 +372,25 @@ function syncPeerConnections(playerEntries) {
   });
 }
 
+function syncRightColumn(amIStoryteller, isNightPhase) {
+  if (!amIStoryteller || !nightOrderPanel || !togglePhaseBtn) {
+    if (nightOrderPanel) nightOrderPanel.hidden = true;
+    appContainer?.classList.remove("has-night-order");
+    return;
+  }
+
+  nightOrderPanel.hidden = false;
+  appContainer?.classList.add("has-night-order");
+  togglePhaseBtn.textContent = isNightPhase ? "Zum Tag wechseln" : "Zur Nacht wechseln";
+}
+
 function renderVideoGrid(playerEntries) {
   gameParticipantsPreview.innerHTML = "";
   gameParticipantsPreview.className = "video-grid";
 
   const me = latestRoomData?.players?.[clientId];
   const amIStoryteller = me?.role === "storyteller";
+  const isNightPhase = latestRoomData?.phase === "night";
 
   playerEntries.forEach(([id, player]) => {
     const isSelf = id === clientId;
@@ -421,6 +438,21 @@ function renderVideoGrid(playerEntries) {
 
     tile.appendChild(videoEl);
     tile.appendChild(labelRow);
+
+    // Nacht-Verhalten:
+    // - Spielleiter: alle Spielerkameras in Schwarzweiß
+    // - Spieler: eigene Kamera und Spielleiter bleiben sichtbar, alle anderen Spieler schwarz mit "Schläft"
+    if (isNightPhase && !isStoryteller) {
+      if (amIStoryteller) {
+        tile.classList.add("is-night-dimmed");
+      } else if (!isSelf) {
+        tile.classList.add("is-night-black");
+        const nightCover = document.createElement("div");
+        nightCover.className = "night-cam-cover";
+        nightCover.textContent = "Schläft";
+        tile.appendChild(nightCover);
+      }
+    }
 
     // Sichtbarkeit der geheimen Spielrolle unter der Kamera:
     // - Spielleiter sieht alle vergebenen Spielerrollen
@@ -495,11 +527,10 @@ function subscribeToRoom(roomId) {
     const playersObj = data.players || {};
     const playerEntries = Object.entries(playersObj);
     const isAlreadyInRoom = hasJoined || Boolean(playersObj[clientId]);
+    const isNightPhase = data.phase === "night";
 
     const storytellers = playerEntries.filter(([, p]) => p.role === "storyteller");
     const hasExactlyOneStoryteller = storytellers.length === 1;
-
-    appContainer?.classList.remove("has-night-order");
 
     if (data.status === "live") {
       showView(gameView);
@@ -532,6 +563,10 @@ function subscribeToRoom(roomId) {
       if (!isAlreadyInRoom) {
         gameStatusBanner.textContent =
           "Gib oben deinen Namen ein, um dem laufenden Raum als Spieler beizutreten.";
+      } else if (isNightPhase) {
+        gameStatusBanner.textContent = amIStoryteller
+          ? "Nachtphase: Alle Spielerkameras werden in Schwarzweiß angezeigt."
+          : "Nachtphase: Andere Spieler schlafen.";
       } else if (data.roundStarted) {
         gameStatusBanner.textContent =
           "Die Rollen sind verteilt! Klicke auf deine Rolle unter der Kamera, um ihre Fähigkeit zu lesen.";
@@ -552,10 +587,12 @@ function subscribeToRoom(roomId) {
         initCameraAndPeer(roomId);
       }
       syncPeerConnections(playerEntries);
+      syncRightColumn(amIStoryteller, isNightPhase);
       renderVideoGrid(playerEntries);
       return;
     }
 
+    syncRightColumn(false, false);
     if (liveJoinBox) {
       liveJoinBox.hidden = true;
     }
@@ -627,6 +664,16 @@ function subscribeToRoom(roomId) {
   });
 }
 
+// Event: Spielleiter wechselt zwischen Tag und Nacht
+togglePhaseBtn?.addEventListener("click", async () => {
+  if (!currentRoomId || !latestRoomData) return;
+
+  const nextPhase = latestRoomData.phase === "night" ? "day" : "night";
+  await update(ref(db, `rooms/${currentRoomId}`), {
+    phase: nextPhase
+  });
+});
+
 // Event: Rollen-Auswahlfenster öffnen / schließen
 openRolesBtn.addEventListener("click", () => {
   updateDrawerPreview();
@@ -690,7 +737,8 @@ endRoundBtn.addEventListener("click", async () => {
 
   const playersObj = latestRoomData.players || {};
   const updates = {
-    [`rooms/${currentRoomId}/roundStarted`]: false
+    [`rooms/${currentRoomId}/roundStarted`]: false,
+    [`rooms/${currentRoomId}/phase`]: "day"
   };
 
   Object.keys(playersObj).forEach((playerId) => {
@@ -740,6 +788,7 @@ createRoomBtn.addEventListener("click", async () => {
       roomName: customRoomName || newRoomId,
       status: "lobby",
       roundStarted: false,
+      phase: "day",
       createdAt: Date.now()
     });
 

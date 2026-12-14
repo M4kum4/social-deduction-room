@@ -136,15 +136,18 @@
 	</div>
 
 
-      <p id="game-status-banner" class="hint-text">
-        Warte darauf, dass der Spielleiter die Rollen auswählt und das Spiel startet ...
-      </p>
+	<div class="game-layout">
+  	<div class="game-main-column">
+   	 <p id="game-status-banner" class="subtitle"></p>
+   	 <div id="game-participants-preview" class="video-grid"></div>
+ 	 </div>
 
-      <div class="game-layout">
-        <div class="game-main-column">
-          <div id="game-participants-preview" class="video-grid"></div>
-        </div>
-
+ 	 <aside id="night-order-panel" class="night-order-panel" hidden>
+    	<button id="toggle-phase-btn" type="button" class="btn btn-primary" style="width: 100%;">
+     	 Zur Nacht wechseln
+    	</button>
+ 	 </aside>
+	</div>
 
       <!-- Kleines Fenster am rechten Rand für die Rollen-Auswahl -->
       <aside id="role-picker-drawer" class="role-drawer" hidden>
