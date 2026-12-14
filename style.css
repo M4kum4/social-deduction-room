@@ -519,3 +519,51 @@ input[type="number"]:focus {
   font-size: 0.8rem;
   color: #9ca3af;
 }
+
+/* Knopf neben/auf der Spielerkachel zum Wählen dieser Person */
+.vote-target-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 8;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(99, 102, 241, 0.85);
+  background: rgba(17, 20, 29, 0.85);
+  color: #e0e7ff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.vote-target-btn:hover {
+  background: rgba(49, 46, 129, 0.92);
+  border-color: #818cf8;
+}
+
+.vote-target-btn.is-selected {
+  background: #16a34a;
+  border-color: #4ade80;
+  color: #ffffff;
+}
+
+/* Vote-Anzeige unten in der Kamera der wählenden Person */
+.cam-vote-badge {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 44px;
+  z-index: 8;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid #f59e0b;
+  color: #fef3c7;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+}

@@ -106,6 +106,7 @@ const inviteGameBtn = document.getElementById("invite-game-btn");
 const gameInviteFeedback = document.getElementById("game-invite-feedback");
 const openRolesBtn = document.getElementById("open-roles-btn");
 const dealRolesStartBtn = document.getElementById("deal-roles-start-btn");
+const revealVotesBtn = document.getElementById("reveal-votes-btn");
 const endRoundBtn = document.getElementById("end-round-btn");
 const rolePickerDrawer = document.getElementById("role-picker-drawer");
 const closeRolesBtn = document.getElementById("close-roles-btn");
@@ -274,6 +275,7 @@ async function registerPlayerInRoom(roomId, name, role) {
     name: name.trim(),
     role,
     gameRole: null,
+    votedFor: null,
     peerId: myPeerId || null
   });
   onDisconnect(playerRef).remove();
@@ -486,6 +488,30 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
   videoEl.playsInline = true;
   videoEl.muted = true;
 
+  const voteBtn = document.createElement("button");
+  voteBtn.type = "button";
+  voteBtn.className = "vote-target-btn";
+  voteBtn.textContent = "Wählen";
+  voteBtn.hidden = true;
+
+  voteBtn.addEventListener("click", async () => {
+    if (!currentRoomId || !latestRoomData) return;
+    const me = latestRoomData.players?.[clientId];
+    if (!me || me.role === "storyteller") return;
+
+    const targetPlayer = latestRoomData.players?.[id];
+    if (!targetPlayer || targetPlayer.role === "storyteller") return;
+
+    const nextVotedFor = me.votedFor === id ? null : id;
+    await update(ref(db, `rooms/${currentRoomId}/players/${clientId}`), {
+      votedFor: nextVotedFor
+    });
+  });
+
+  const voteBadge = document.createElement("div");
+  voteBadge.className = "cam-vote-badge";
+  voteBadge.hidden = true;
+
   const labelRow = document.createElement("div");
   labelRow.className = "video-label";
 
@@ -526,19 +552,34 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
   });
 
   tile.appendChild(videoEl);
+  tile.appendChild(voteBtn);
+  tile.appendChild(voteBadge);
   tile.appendChild(labelRow);
   tile.appendChild(nightCover);
   tile.appendChild(roleBtn);
   tile.appendChild(infoPanel);
 
-  return { tile, videoEl, nameStrong, roleSpan, nightCover, roleBtn, infoPanel };
+  return {
+    tile,
+    videoEl,
+    voteBtn,
+    voteBadge,
+    nameStrong,
+    roleSpan,
+    nightCover,
+    roleBtn,
+    infoPanel
+  };
 }
 
 function renderVideoGrid(playerEntries) {
   gameParticipantsPreview.className = "video-grid";
 
-  const me = latestRoomData?.players?.[clientId];
+  const playersObj = latestRoomData?.players || {};
+  const me = playersObj[clientId];
   const amIStoryteller = me?.role === "storyteller";
+  const amIActivePlayer = Boolean(me && !amIStoryteller);
+  const votesRevealed = Boolean(latestRoomData?.votesRevealed);
   const isNightPhase = latestRoomData?.phase === "night";
   const awakeRole = isNightPhase ? (latestRoomData?.awakeRole || null) : null;
   const isMyRoleAwake =
@@ -572,7 +613,17 @@ function renderVideoGrid(playerEntries) {
       gameParticipantsPreview.appendChild(entry.tile);
     }
 
-    const { tile, videoEl, nameStrong, roleSpan, nightCover, roleBtn, infoPanel } = entry;
+    const {
+      tile,
+      videoEl,
+      voteBtn,
+      voteBadge,
+      nameStrong,
+      roleSpan,
+      nightCover,
+      roleBtn,
+      infoPanel
+    } = entry;
 
     tile.className =
       "video-tile" +
@@ -595,6 +646,34 @@ function renderVideoGrid(playerEntries) {
       videoEl.play().catch(() => {});
     } else if (!streamToAttach && videoEl.srcObject) {
       videoEl.srcObject = null;
+    }
+
+    // Wahl-Knopf an allen Spielerkacheln (außer beim Spielleiter)
+    if (!isStoryteller && amIActivePlayer) {
+      const isSelectedByMe = me?.votedFor === id;
+      voteBtn.hidden = false;
+      voteBtn.classList.toggle("is-selected", isSelectedByMe);
+      voteBtn.textContent = isSelectedByMe ? "Gewählt ✓" : "Wählen";
+    } else {
+      voteBtn.hidden = true;
+      voteBtn.classList.remove("is-selected");
+    }
+
+    // Anzeige des gewählten Spielers in der Facecam der wählenden Person:
+    // Vor Freigabe ("Votes zeigen") sehen es nur der wählende Spieler selbst und der Spielleiter.
+    // Nach Freigabe sehen es alle Spieler.
+    const votedTargetId = !isStoryteller ? player.votedFor : null;
+    const votedTarget = votedTargetId ? playersObj[votedTargetId] : null;
+    const canSeeThisVote = Boolean(
+      votedTarget && (votesRevealed || amIStoryteller || isSelf)
+    );
+
+    if (canSeeThisVote) {
+      voteBadge.hidden = false;
+      voteBadge.textContent = `Wählt: ${votedTarget.name}`;
+    } else {
+      voteBadge.hidden = true;
+      voteBadge.textContent = "";
     }
 
     nameStrong.textContent = player.name + (isSelf ? " (Du)" : "");
@@ -672,6 +751,7 @@ function subscribeToRoom(roomId) {
     const playerEntries = Object.entries(playersObj);
     const isAlreadyInRoom = hasJoined || Boolean(playersObj[clientId]);
     const isNightPhase = data.phase === "night";
+    const votesRevealed = Boolean(data.votesRevealed);
 
     const storytellers = playerEntries.filter(([, p]) => p.role === "storyteller");
     const hasExactlyOneStoryteller = storytellers.length === 1;
@@ -698,6 +778,11 @@ function subscribeToRoom(roomId) {
         if (isRoundActive) {
           dealRolesStartBtn.disabled = true;
         }
+        if (revealVotesBtn) {
+          revealVotesBtn.textContent = votesRevealed
+            ? "Votes zurücksetzen"
+            : "Votes zeigen";
+        }
       }
 
       if (!data.roundStarted) {
@@ -717,6 +802,9 @@ function subscribeToRoom(roomId) {
         } else {
           gameStatusBanner.textContent = "Nachtphase: Du schläfst.";
         }
+      } else if (votesRevealed) {
+        gameStatusBanner.textContent =
+          "Alle Votes sind jetzt aufgedeckt und in den Kameras sichtbar!";
       } else if (data.roundStarted) {
         gameStatusBanner.textContent =
           "Die Rollen sind verteilt! Klicke auf deine Rolle unter der Kamera, um ihre Fähigkeit zu lesen.";
@@ -814,6 +902,27 @@ function subscribeToRoom(roomId) {
   });
 }
 
+// Event: Spielleiter deckt alle Votes auf oder setzt sie wieder zurück
+revealVotesBtn?.addEventListener("click", async () => {
+  if (!currentRoomId || !latestRoomData) return;
+
+  const isCurrentlyRevealed = Boolean(latestRoomData.votesRevealed);
+  if (!isCurrentlyRevealed) {
+    await update(ref(db, `rooms/${currentRoomId}`), {
+      votesRevealed: true
+    });
+  } else {
+    const playersObj = latestRoomData.players || {};
+    const updates = {
+      [`rooms/${currentRoomId}/votesRevealed`]: false
+    };
+    Object.keys(playersObj).forEach((playerId) => {
+      updates[`rooms/${currentRoomId}/players/${playerId}/votedFor`] = null;
+    });
+    await update(ref(db), updates);
+  }
+});
+
 // Event: Spielleiter wechselt zwischen Tag und Nacht
 togglePhaseBtn?.addEventListener("click", async () => {
   if (!currentRoomId || !latestRoomData) return;
@@ -872,18 +981,20 @@ dealRolesStartBtn.addEventListener("click", async () => {
   const shuffledRoles = shuffleArray(selectedRolePool);
   const updates = {
     [`rooms/${currentRoomId}/roundStarted`]: true,
-    [`rooms/${currentRoomId}/awakeRole`]: null
+    [`rooms/${currentRoomId}/awakeRole`]: null,
+    [`rooms/${currentRoomId}/votesRevealed`]: false
   };
 
   activePlayers.forEach(([playerId], index) => {
     updates[`rooms/${currentRoomId}/players/${playerId}/gameRole`] = shuffledRoles[index];
+    updates[`rooms/${currentRoomId}/players/${playerId}/votedFor`] = null;
   });
 
   dealRolesStartBtn.disabled = true;
   await update(ref(db), updates);
 });
 
-// Event: Spielleiter beendet die Runde und entfernt alle vergebenen Rollen
+// Event: Spielleiter beendet die Runde und entfernt alle vergebenen Rollen & Votes
 endRoundBtn.addEventListener("click", async () => {
   if (!currentRoomId || !latestRoomData) return;
 
@@ -891,11 +1002,13 @@ endRoundBtn.addEventListener("click", async () => {
   const updates = {
     [`rooms/${currentRoomId}/roundStarted`]: false,
     [`rooms/${currentRoomId}/phase`]: "day",
-    [`rooms/${currentRoomId}/awakeRole`]: null
+    [`rooms/${currentRoomId}/awakeRole`]: null,
+    [`rooms/${currentRoomId}/votesRevealed`]: false
   };
 
   Object.keys(playersObj).forEach((playerId) => {
     updates[`rooms/${currentRoomId}/players/${playerId}/gameRole`] = null;
+    updates[`rooms/${currentRoomId}/players/${playerId}/votedFor`] = null;
   });
 
   selectedRolePool = null;
@@ -943,6 +1056,7 @@ createRoomBtn.addEventListener("click", async () => {
       roundStarted: false,
       phase: "day",
       awakeRole: null,
+      votesRevealed: false,
       createdAt: Date.now()
     });
 
