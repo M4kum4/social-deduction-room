@@ -973,3 +973,59 @@ joinRoomBtn.addEventListener("click", async () => {
   }
 
   joinError.hidden = true;
+  joinRoomBtn.disabled = true;
+  await registerPlayerInRoom(currentRoomId, guestName, "player");
+  joinRoomBtn.disabled = false;
+});
+
+// Event: Freund tritt einem bereits laufenden Raum über Link bei
+liveJoinRoomBtn?.addEventListener("click", async () => {
+  if (!currentRoomId) return;
+  const guestName = liveGuestNameInput?.value.trim() || "";
+  if (!guestName) {
+    if (liveJoinError) {
+      liveJoinError.textContent = "Bitte gib einen Namen ein.";
+      liveJoinError.hidden = false;
+    }
+    return;
+  }
+
+  if (liveJoinError) {
+    liveJoinError.hidden = true;
+  }
+  liveJoinRoomBtn.disabled = true;
+  try {
+    await registerPlayerInRoom(currentRoomId, guestName, "player");
+    await initCameraAndPeer(currentRoomId);
+  } finally {
+    liveJoinRoomBtn.disabled = false;
+  }
+});
+
+// Event: Lobby -> Live-Ansicht wechseln
+startGameBtn.addEventListener("click", async () => {
+  if (!currentRoomId || !isHost || !latestRoomData) return;
+
+  const playersObj = latestRoomData.players || {};
+  const storytellers = Object.values(playersObj).filter((p) => p.role === "storyteller");
+  if (storytellers.length !== 1) return;
+
+  try {
+    startGameBtn.disabled = true;
+    await update(ref(db, `rooms/${currentRoomId}`), {
+      status: "live"
+    });
+  } catch (err) {
+    console.error("Fehler beim Starten des Spiels:", err);
+    startConditionText.textContent = "Fehler beim Starten – siehe Konsole (F12).";
+    startGameBtn.disabled = false;
+  }
+});
+
+const initialParams = new URLSearchParams(window.location.search);
+const roomFromUrl = initialParams.get("room");
+if (roomFromUrl) {
+  subscribeToRoom(roomFromUrl.trim().toUpperCase());
+} else {
+  showView(startView);
+}
