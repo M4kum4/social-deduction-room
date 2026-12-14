@@ -122,6 +122,9 @@ const remoteStreams = new Map();
 let selectedRolePool = null;
 const openRoleInfoIds = new Set();
 
+// Bestehende Video-Kacheln pro Spieler-ID merken, damit Transitions sauber laufen
+const tileElementsById = new Map();
+
 function formatGameName(gameKey) {
   if (gameKey === "botc") return "Blood on the Clocktower";
   return "Werwolf";
@@ -273,7 +276,6 @@ async function initCameraAndPeer(roomId) {
   }
 
   try {
-    // Zuerst Kamera ohne Mikrofon anfordern
     localStream = await navigator.mediaDevices.getUserMedia({
       video: true,
       audio: false
@@ -384,34 +386,106 @@ function syncRightColumn(amIStoryteller, isNightPhase) {
   togglePhaseBtn.textContent = isNightPhase ? "Zum Tag wechseln" : "Zur Nacht wechseln";
 }
 
+function createPlayerTile(id, player, isSelf, isStoryteller) {
+  const tile = document.createElement("div");
+  tile.className =
+    "video-tile" +
+    (isSelf ? " is-local" : "") +
+    (isStoryteller ? " is-storyteller" : "");
+
+  const videoEl = document.createElement("video");
+  videoEl.autoplay = true;
+  videoEl.playsInline = true;
+  videoEl.muted = true;
+
+  const labelRow = document.createElement("div");
+  labelRow.className = "video-label";
+
+  const nameStrong = document.createElement("strong");
+  nameStrong.textContent = player.name + (isSelf ? " (Du)" : "");
+
+  const roleSpan = document.createElement("span");
+  roleSpan.className = "role-pill " + (isStoryteller ? "role-storyteller" : "role-player");
+  roleSpan.textContent = isStoryteller ? "Spielleiter / Erzähler" : "Spieler";
+
+  labelRow.appendChild(nameStrong);
+  labelRow.appendChild(roleSpan);
+
+  const nightCover = document.createElement("div");
+  nightCover.className = "night-cam-cover";
+
+  const roleBtn = document.createElement("button");
+  roleBtn.type = "button";
+  roleBtn.className = "secret-role-btn";
+  roleBtn.hidden = true;
+
+  const infoPanel = document.createElement("div");
+  infoPanel.className = "role-info-panel";
+  infoPanel.hidden = true;
+
+  roleBtn.addEventListener("click", () => {
+    const currentRole = tile.dataset.gameRole;
+    const canClick = tile.dataset.canSeeRole === "true";
+    if (!canClick || !currentRole) return;
+
+    const alreadyOpen = openRoleInfoIds.has(id);
+    openRoleInfoIds.clear();
+    if (!alreadyOpen) {
+      openRoleInfoIds.add(id);
+    }
+
+    renderVideoGrid(Object.entries(latestRoomData?.players || {}));
+  });
+
+  tile.appendChild(videoEl);
+  tile.appendChild(labelRow);
+  tile.appendChild(nightCover);
+  tile.appendChild(roleBtn);
+  tile.appendChild(infoPanel);
+
+  return { tile, videoEl, nameStrong, roleSpan, nightCover, roleBtn, infoPanel };
+}
+
 function renderVideoGrid(playerEntries) {
-  gameParticipantsPreview.innerHTML = "";
   gameParticipantsPreview.className = "video-grid";
 
   const me = latestRoomData?.players?.[clientId];
   const amIStoryteller = me?.role === "storyteller";
   const isNightPhase = latestRoomData?.phase === "night";
 
+  const activeIds = new Set(playerEntries.map(([id]) => id));
+
+  // Entfernte Spieler-Kacheln aufräumen
+  for (const [existingId, entry] of tileElementsById.entries()) {
+    if (!activeIds.has(existingId)) {
+      entry.tile.remove();
+      tileElementsById.delete(existingId);
+    }
+  }
+
   playerEntries.forEach(([id, player]) => {
     const isSelf = id === clientId;
     const isStoryteller = player.role === "storyteller";
 
-    const tile = document.createElement("div");
+    let entry = tileElementsById.get(id);
+    if (!entry) {
+      entry = createPlayerTile(id, player, isSelf, isStoryteller);
+      tileElementsById.set(id, entry);
+      gameParticipantsPreview.appendChild(entry.tile);
+    }
+
+    const { tile, videoEl, nameStrong, roleSpan, nightCover, roleBtn, infoPanel } = entry;
+
     tile.className =
       "video-tile" +
       (isSelf ? " is-local" : "") +
       (isStoryteller ? " is-storyteller" : "");
 
-    const videoEl = document.createElement("video");
-    videoEl.autoplay = true;
-    videoEl.playsInline = true;
-    videoEl.muted = true;
-
     const streamToAttach = isSelf
       ? localStream
       : (player.peerId ? remoteStreams.get(player.peerId) : null);
 
-    if (streamToAttach) {
+    if (streamToAttach && videoEl.srcObject !== streamToAttach) {
       videoEl.srcObject = streamToAttach;
       videoEl.addEventListener(
         "loadedmetadata",
@@ -421,35 +495,18 @@ function renderVideoGrid(playerEntries) {
         { once: true }
       );
       videoEl.play().catch(() => {});
+    } else if (!streamToAttach && videoEl.srcObject) {
+      videoEl.srcObject = null;
     }
 
-    const labelRow = document.createElement("div");
-    labelRow.className = "video-label";
-
-    const nameStrong = document.createElement("strong");
     nameStrong.textContent = player.name + (isSelf ? " (Du)" : "");
-
-    const roleSpan = document.createElement("span");
     roleSpan.className = "role-pill " + (isStoryteller ? "role-storyteller" : "role-player");
     roleSpan.textContent = isStoryteller ? "Spielleiter / Erzähler" : "Spieler";
 
-    labelRow.appendChild(nameStrong);
-    labelRow.appendChild(roleSpan);
-
-    tile.appendChild(videoEl);
-    tile.appendChild(labelRow);
-
-    // Nacht-Verhalten mit weichem Übergang:
-    // - Spielleiter: alle Spielerkameras blenden weich in Schwarzweiß
-    // - Spieler: eigene Kamera blendet weich zu "Du schläfst", Spielleiter bleibt sichtbar, andere Spieler blenden weich zu "Schläft"
+    // Nacht-Verhalten mit weichem Übergang über die bestehende Kachel
+    tile.classList.remove("is-night-black", "is-night-dimmed");
     if (!isStoryteller) {
-      if (!amIStoryteller) {
-        const nightCover = document.createElement("div");
-        nightCover.className = "night-cam-cover";
-        nightCover.textContent = isSelf ? "Du schläfst" : "Schläft";
-        tile.appendChild(nightCover);
-      }
-
+      nightCover.textContent = isSelf ? "Du schläfst" : "Schläft";
       if (isNightPhase) {
         if (amIStoryteller) {
           tile.classList.add("is-night-dimmed");
@@ -457,59 +514,34 @@ function renderVideoGrid(playerEntries) {
           tile.classList.add("is-night-black");
         }
       }
+    } else {
+      nightCover.textContent = "";
     }
 
-    // Sichtbarkeit der geheimen Spielrolle unter der Kamera:
-    // - Spielleiter sieht alle vergebenen Spielerrollen
-    // - Spieler sieht nur seine eigene Rolle
-    const canSeeGameRole = !isStoryteller && player.gameRole && (amIStoryteller || isSelf);
+    // Sichtbarkeit der geheimen Spielrolle unter der Kamera
+    const canSeeGameRole = Boolean(!isStoryteller && player.gameRole && (amIStoryteller || isSelf));
+    tile.dataset.gameRole = player.gameRole || "";
+    tile.dataset.canSeeRole = String(canSeeGameRole);
+
     if (canSeeGameRole) {
-      const roleBtn = document.createElement("button");
-      roleBtn.type = "button";
       const isWolf = player.gameRole === "Werwolf";
       const isOpen = openRoleInfoIds.has(id);
 
+      roleBtn.hidden = false;
       roleBtn.className = "secret-role-btn" + (isWolf ? " is-wolf" : "");
       roleBtn.setAttribute("aria-expanded", String(isOpen));
       roleBtn.textContent = `Rolle: ${player.gameRole} ${isOpen ? "▲" : "▼"}`;
 
-      const infoPanel = document.createElement("div");
+      infoPanel.hidden = false;
       infoPanel.className = "role-info-panel" + (isOpen ? " is-open" : "");
       infoPanel.textContent =
         ROLE_DESCRIPTIONS[player.gameRole] ||
         "Für diese Rolle ist aktuell keine Beschreibung hinterlegt.";
-
-      roleBtn.addEventListener("click", () => {
-        if (!amIStoryteller && !isSelf) return;
-
-        const alreadyOpen = openRoleInfoIds.has(id);
-        openRoleInfoIds.clear();
-        if (!alreadyOpen) {
-          openRoleInfoIds.add(id);
-        }
-
-        gameParticipantsPreview.querySelectorAll(".role-info-panel").forEach((panel) => {
-          panel.classList.remove("is-open");
-        });
-        gameParticipantsPreview.querySelectorAll(".secret-role-btn").forEach((btn) => {
-          btn.setAttribute("aria-expanded", "false");
-          if (btn.textContent) {
-            btn.textContent = btn.textContent.replace(" ▲", " ▼");
-          }
-        });
-
-        if (!alreadyOpen) {
-          infoPanel.classList.add("is-open");
-          roleBtn.setAttribute("aria-expanded", "true");
-          roleBtn.textContent = `Rolle: ${player.gameRole} ▲`;
-        }
-      });
-
-      tile.appendChild(roleBtn);
-      tile.appendChild(infoPanel);
+    } else {
+      roleBtn.hidden = true;
+      infoPanel.hidden = true;
+      infoPanel.classList.remove("is-open");
     }
-
-    gameParticipantsPreview.appendChild(tile);
   });
 }
 
