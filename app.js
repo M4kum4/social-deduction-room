@@ -559,6 +559,11 @@ function renderVideoGrid(playerEntries) {
   playerEntries.forEach(([id, player]) => {
     const isSelf = id === clientId;
     const isStoryteller = player.role === "storyteller";
+    const isThisPlayerAwake =
+      isNightPhase &&
+      !isStoryteller &&
+      Boolean(awakeRole) &&
+      player.gameRole === awakeRole;
 
     let entry = tileElementsById.get(id);
     if (!entry) {
@@ -597,17 +602,19 @@ function renderVideoGrid(playerEntries) {
     roleSpan.textContent = isStoryteller ? "Spielleiter / Erzähler" : "Spieler";
 
     // Nacht-Verhalten:
-    // - Spielleiter: alle Spielerkameras in Schwarzweiß
-    // - Wach gewordener Spieler: sieht sich selbst normal, andere Spielerkameras in Schwarzweiß, Spielleiter normal
+    // - Spielleiter: aufwachende Spieler normal sichtbar, andere Spielerkameras in Schwarzweiß
+    // - Wach gewordener Spieler: sieht sich selbst und Mitspieler mit derselben wachen Rolle normal, andere Spieler in Schwarzweiß, Spielleiter normal
     // - Schlafender Spieler: eigene Kamera = "Du schläfst", andere Spieler = "Schläft", Spielleiter normal
     tile.classList.remove("is-night-black", "is-night-dimmed");
     if (!isStoryteller) {
       nightCover.textContent = isSelf ? "Du schläfst" : "Schläft";
       if (isNightPhase) {
         if (amIStoryteller) {
-          tile.classList.add("is-night-dimmed");
+          if (!isThisPlayerAwake) {
+            tile.classList.add("is-night-dimmed");
+          }
         } else if (isMyRoleAwake) {
-          if (!isSelf) {
+          if (!isSelf && !isThisPlayerAwake) {
             tile.classList.add("is-night-dimmed");
           }
         } else {
@@ -966,59 +973,3 @@ joinRoomBtn.addEventListener("click", async () => {
   }
 
   joinError.hidden = true;
-  joinRoomBtn.disabled = true;
-  await registerPlayerInRoom(currentRoomId, guestName, "player");
-  joinRoomBtn.disabled = false;
-});
-
-// Event: Freund tritt einem bereits laufenden Raum über Link bei
-liveJoinRoomBtn?.addEventListener("click", async () => {
-  if (!currentRoomId) return;
-  const guestName = liveGuestNameInput?.value.trim() || "";
-  if (!guestName) {
-    if (liveJoinError) {
-      liveJoinError.textContent = "Bitte gib einen Namen ein.";
-      liveJoinError.hidden = false;
-    }
-    return;
-  }
-
-  if (liveJoinError) {
-    liveJoinError.hidden = true;
-  }
-  liveJoinRoomBtn.disabled = true;
-  try {
-    await registerPlayerInRoom(currentRoomId, guestName, "player");
-    await initCameraAndPeer(currentRoomId);
-  } finally {
-    liveJoinRoomBtn.disabled = false;
-  }
-});
-
-// Event: Lobby -> Live-Ansicht wechseln
-startGameBtn.addEventListener("click", async () => {
-  if (!currentRoomId || !isHost || !latestRoomData) return;
-
-  const playersObj = latestRoomData.players || {};
-  const storytellers = Object.values(playersObj).filter((p) => p.role === "storyteller");
-  if (storytellers.length !== 1) return;
-
-  try {
-    startGameBtn.disabled = true;
-    await update(ref(db, `rooms/${currentRoomId}`), {
-      status: "live"
-    });
-  } catch (err) {
-    console.error("Fehler beim Starten des Spiels:", err);
-    startConditionText.textContent = "Fehler beim Starten – siehe Konsole (F12).";
-    startGameBtn.disabled = false;
-  }
-});
-
-const initialParams = new URLSearchParams(window.location.search);
-const roomFromUrl = initialParams.get("room");
-if (roomFromUrl) {
-  subscribeToRoom(roomFromUrl.trim().toUpperCase());
-} else {
-  showView(startView);
-}
