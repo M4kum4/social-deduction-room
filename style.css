@@ -279,23 +279,16 @@ input[type="number"]:focus {
   background: #11141d;
   border: 2px solid #2d354d;
   border-radius: 12px;
-  overflow: hidden;
+  overflow: visible;
   padding: 8px;
 }
 
-/* Orangenen Rahmen beim Spielleiter entfernen */
-.video-tile.is-storyteller {
-  border-color: #2d354d;
-  box-shadow: none;
-}
-
-/* Linke Spalte in der Zeile für den Ankreuz-Knopf */
 .vote-column {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding-top: 4px;
+  padding-top: 6px;
   flex: 0 0 auto;
 }
 
@@ -303,7 +296,6 @@ input[type="number"]:focus {
   display: none !important;
 }
 
-/* Knopf zum Ankreuzen links neben der Kamera */
 .vote-check-btn {
   width: 34px;
   height: 34px;
@@ -329,7 +321,6 @@ input[type="number"]:focus {
   transform: scale(0.95);
 }
 
-/* Goldene Markierung, wenn der Spieler diese Person gewählt hat */
 .vote-check-btn.is-checked {
   background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
   border-color: #fde047;
@@ -337,7 +328,6 @@ input[type="number"]:focus {
   box-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
 }
 
-/* Rechter Bereich der Kachel: Kamera, Label, Rollen-Button */
 .tile-media-column {
   position: relative;
   display: block;
@@ -346,24 +336,26 @@ input[type="number"]:focus {
   min-width: 0;
 }
 
-.tile-media-column video {
-  width: 100%;
+.tile-media-column video,
+.video-tile video {
+  width: 100% !important;
   aspect-ratio: 16 / 9;
-  min-height: 120px;
+  min-height: 140px;
   object-fit: cover;
   border-radius: 8px;
   background: #090b10;
-  display: block;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
   filter: grayscale(0%) contrast(100%) brightness(100%);
   transition: filter 0.8s ease-in-out;
 }
 
-.video-tile.is-local .tile-media-column video {
+.video-tile.is-local video {
   transform: scaleX(-1);
 }
 
-/* Spielleiter in der Nacht: weich in Schwarzweiß */
-#game-view .video-tile.is-night-dimmed .tile-media-column video {
+#game-view .video-tile.is-night-dimmed video {
   filter: grayscale(100%) contrast(1.05) brightness(0.85);
 }
 

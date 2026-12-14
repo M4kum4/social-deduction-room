@@ -303,6 +303,7 @@ async function initCameraAndPeer(roomId) {
       localStream = await navigator.mediaDevices.getUserMedia({
         video: true
       });
+	console.log("Kamera-Tracks:", localStream.getVideoTracks().map((t) => t.label));
     } catch (secondErr) {
       console.error("Kamera wurde abgelehnt oder nicht gefunden:", secondErr);
       localStream = null;
@@ -716,21 +717,20 @@ function renderVideoGrid(playerEntries) {
       voteCheckBtn.textContent = "";
     }
 
-    const streamToAttach = isSelf
+const streamToAttach = isSelf
       ? localStream
       : (player.peerId ? remoteStreams.get(player.peerId) : null);
 
-    if (streamToAttach && videoEl.srcObject !== streamToAttach) {
-      videoEl.srcObject = streamToAttach;
-      videoEl.addEventListener(
-        "loadedmetadata",
-        () => {
-          videoEl.play().catch(() => {});
-        },
-        { once: true }
-      );
-      videoEl.play().catch(() => {});
-    } else if (!streamToAttach && videoEl.srcObject) {
+    if (streamToAttach) {
+      if (videoEl.srcObject !== streamToAttach) {
+        videoEl.srcObject = streamToAttach;
+      }
+      if (videoEl.paused) {
+        videoEl.play().catch((err) => {
+          console.warn("videoEl.play() blockiert oder noch nicht bereit:", err);
+        });
+      }
+    } else if (videoEl.srcObject) {
       videoEl.srcObject = null;
     }
 
