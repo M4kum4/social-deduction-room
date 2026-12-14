@@ -441,15 +441,15 @@ function renderVideoGrid(playerEntries) {
 
     // Nacht-Verhalten:
     // - Spielleiter: alle Spielerkameras in Schwarzweiß
-    // - Spieler: eigene Kamera und Spielleiter bleiben sichtbar, alle anderen Spieler schwarz mit "Schläft"
+    // - Spieler: eigene Kamera wird zu "Du schläfst", Spielleiter bleibt sichtbar, alle anderen Spieler werden zu "Schläft"
     if (isNightPhase && !isStoryteller) {
       if (amIStoryteller) {
         tile.classList.add("is-night-dimmed");
-      } else if (!isSelf) {
+      } else {
         tile.classList.add("is-night-black");
         const nightCover = document.createElement("div");
         nightCover.className = "night-cam-cover";
-        nightCover.textContent = "Schläft";
+        nightCover.textContent = isSelf ? "Du schläfst" : "Schläft";
         tile.appendChild(nightCover);
       }
     }
@@ -566,7 +566,7 @@ function subscribeToRoom(roomId) {
       } else if (isNightPhase) {
         gameStatusBanner.textContent = amIStoryteller
           ? "Nachtphase: Alle Spielerkameras werden in Schwarzweiß angezeigt."
-          : "Nachtphase: Andere Spieler schlafen.";
+          : "Nachtphase: Du schläfst.";
       } else if (data.roundStarted) {
         gameStatusBanner.textContent =
           "Die Rollen sind verteilt! Klicke auf deine Rolle unter der Kamera, um ihre Fähigkeit zu lesen.";
