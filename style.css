@@ -340,13 +340,16 @@ input[type="number"]:focus {
 /* Rechter Bereich der Kachel: Kamera, Label, Rollen-Button */
 .tile-media-column {
   position: relative;
-  flex: 1 1 auto;
+  display: block;
+  flex: 1 1 0;
+  width: 100%;
   min-width: 0;
 }
 
-.video-tile video {
+.tile-media-column video {
   width: 100%;
   aspect-ratio: 16 / 9;
+  min-height: 120px;
   object-fit: cover;
   border-radius: 8px;
   background: #090b10;
@@ -355,12 +358,12 @@ input[type="number"]:focus {
   transition: filter 0.8s ease-in-out;
 }
 
-.video-tile.is-local video {
+.video-tile.is-local .tile-media-column video {
   transform: scaleX(-1);
 }
 
 /* Spielleiter in der Nacht: weich in Schwarzweiß */
-#game-view .video-tile.is-night-dimmed video {
+#game-view .video-tile.is-night-dimmed .tile-media-column video {
   filter: grayscale(100%) contrast(1.05) brightness(0.85);
 }
 
@@ -397,7 +400,7 @@ input[type="number"]:focus {
   position: absolute;
   left: 8px;
   right: 8px;
-  bottom: 8px;
+  bottom: 44px;
   z-index: 8;
   padding: 5px 10px;
   border-radius: 8px;

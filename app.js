@@ -543,7 +543,6 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
     (isSelf ? " is-local" : "") +
     (isStoryteller ? " is-storyteller" : "");
 
-  // Linke Spalte neben der Kamera für den Ankreuz-Knopf
   const voteColumn = document.createElement("div");
   voteColumn.className = "vote-column";
   voteColumn.hidden = true;
@@ -570,7 +569,6 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
 
   voteColumn.appendChild(voteCheckBtn);
 
-  // Rechter Bereich mit Kamera, Vote-Badge, Namensleiste und Rollen-Info
   const mediaColumn = document.createElement("div");
   mediaColumn.className = "tile-media-column";
 
@@ -705,7 +703,6 @@ function renderVideoGrid(playerEntries) {
       (isSelf ? " is-local" : "") +
       (isStoryteller ? " is-storyteller" : "");
 
-    // Ankreuz-Knopf links neben der Kamera (nicht beim Spielleiter)
     if (!isStoryteller && amIActivePlayer) {
       const isChecked = me?.votedFor === id;
       voteColumn.hidden = false;
@@ -737,7 +734,6 @@ function renderVideoGrid(playerEntries) {
       videoEl.srcObject = null;
     }
 
-    // Anzeige des gewählten Spielers in der Facecam der wählenden Person
     const votedTargetId = !isStoryteller ? player.votedFor : null;
     const votedTarget = votedTargetId ? playersObj[votedTargetId] : null;
     const canSeeThisVote = Boolean(
@@ -756,7 +752,6 @@ function renderVideoGrid(playerEntries) {
     roleSpan.className = "role-pill " + (isStoryteller ? "role-storyteller" : "role-player");
     roleSpan.textContent = isStoryteller ? "Spielleiter / Erzähler" : "Spieler";
 
-    // Nacht-Verhalten
     tile.classList.remove("is-night-black", "is-night-dimmed");
     if (!isStoryteller) {
       nightCover.textContent = isSelf ? "Du schläfst" : "Schläft";
@@ -777,7 +772,6 @@ function renderVideoGrid(playerEntries) {
       nightCover.textContent = "";
     }
 
-    // Sichtbarkeit der geheimen Spielrolle unter der Kamera
     const canSeeGameRole = Boolean(!isStoryteller && player.gameRole && (amIStoryteller || isSelf));
     tile.dataset.gameRole = player.gameRole || "";
     tile.dataset.canSeeRole = String(canSeeGameRole);
