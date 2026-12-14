@@ -18,6 +18,19 @@
         <input id="host-name-input" type="text" placeholder="z. B. Alex" maxlength="24" />
       </div>
 
+	<div class="form-group">
+ 	 <label for="room-name-input">Raumname (optional)</label>
+ 	 <input
+  	  id="room-name-input"
+  	  type="text"
+ 	   maxlength="24"
+  	  placeholder="z. B. Raum X"
+ 	 />
+ 	 <span class="hint-text">Leer lassen für einen zufälligen 4-stelligen Raumcode.</span>
+	</div>
+
+
+
       <div class="form-group">
         <span class="label-text">Spiel auswählen</span>
         <div class="game-choices">
@@ -99,6 +112,10 @@
           <button id="end-round-btn" class="btn btn-danger" type="button" disabled>
             Runde Beenden
           </button>
+	  <button id="invite-game-btn" type="button" class="btn btn-secondary">
+ 	   Spieler einladen
+	  </button>
+	  <span id="game-invite-feedback" class="hint-text" hidden></span>
         </div>
       </div>
 

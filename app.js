@@ -52,6 +52,7 @@ const lobbyView = document.getElementById("lobby-view");
 const gameView = document.getElementById("game-view");
 
 const hostNameInput = document.getElementById("host-name-input");
+const roomNameInput = document.getElementById("room-name-input");
 const createRoomBtn = document.getElementById("create-room-btn");
 const startError = document.getElementById("start-error");
 
@@ -79,6 +80,8 @@ const gameStatusBanner = document.getElementById("game-status-banner");
 
 // Spielleiter-Toolbar & Rollen-Drawer
 const storytellerToolbar = document.getElementById("storyteller-toolbar");
+const inviteGameBtn = document.getElementById("invite-game-btn");
+const gameInviteFeedback = document.getElementById("game-invite-feedback");
 const openRolesBtn = document.getElementById("open-roles-btn");
 const dealRolesStartBtn = document.getElementById("deal-roles-start-btn");
 const endRoundBtn = document.getElementById("end-round-btn");
@@ -124,10 +127,37 @@ function generateRoomCode(length = 4) {
   return code;
 }
 
+function buildRoomIdFromInput(rawName) {
+  const cleaned = (rawName || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 20);
+
+  return cleaned || generateRoomCode(4);
+}
+
 function getInviteUrl(roomId) {
   const url = new URL(window.location.href);
   url.searchParams.set("room", roomId);
   return url.toString();
+}
+
+async function copyInviteLink(feedbackEl) {
+  if (!currentRoomId) return;
+  const inviteUrl = getInviteUrl(currentRoomId);
+  if (!feedbackEl) return;
+
+  try {
+    await navigator.clipboard.writeText(inviteUrl);
+    feedbackEl.textContent = `Einladungslink kopiert: ${inviteUrl}`;
+    feedbackEl.hidden = false;
+  } catch {
+    feedbackEl.textContent = `Link zum Teilen: ${inviteUrl}`;
+    feedbackEl.hidden = false;
+  }
 }
 
 function showView(activeSection) {
@@ -456,6 +486,7 @@ function subscribeToRoom(roomId) {
 
     latestRoomData = data;
     const gameLabel = formatGameName(data.game);
+    const displayRoomName = data.roomName || roomId;
     const playersObj = data.players || {};
     const playerEntries = Object.entries(playersObj);
 
@@ -467,7 +498,7 @@ function subscribeToRoom(roomId) {
     if (data.status === "live") {
       showView(gameView);
       gameModeBadge.textContent = gameLabel;
-      gameRoomCodeEl.textContent = roomId;
+      gameRoomCodeEl.textContent = displayRoomName;
 
       const me = playersObj[clientId];
       const amIStoryteller = me?.role === "storyteller";
@@ -515,7 +546,7 @@ function subscribeToRoom(roomId) {
 
     showView(lobbyView);
     lobbyGameBadge.textContent = gameLabel;
-    lobbyRoomCode.textContent = roomId;
+    lobbyRoomCode.textContent = displayRoomName;
 
     joinBox.hidden = hasJoined || Boolean(playersObj[clientId]);
 
@@ -657,6 +688,11 @@ endRoundBtn.addEventListener("click", async () => {
   await update(ref(db), updates);
 });
 
+// Event: Spieler im laufenden Spiel erneut einladen (Link kopieren)
+inviteGameBtn?.addEventListener("click", async () => {
+  await copyInviteLink(gameInviteFeedback);
+});
+
 // Event: Raum erstellen
 createRoomBtn.addEventListener("click", async () => {
   const hostName = hostNameInput.value.trim();
@@ -672,7 +708,8 @@ createRoomBtn.addEventListener("click", async () => {
   try {
     const selectedGameInput = document.querySelector('input[name="game"]:checked');
     const selectedGame = selectedGameInput ? selectedGameInput.value : "werwolf";
-    const newRoomId = generateRoomCode(4);
+    const customRoomName = roomNameInput?.value.trim() || "";
+    const newRoomId = buildRoomIdFromInput(customRoomName);
 
     const newUrl = new URL(window.location.href);
     newUrl.searchParams.set("room", newRoomId);
@@ -682,6 +719,7 @@ createRoomBtn.addEventListener("click", async () => {
 
     await set(ref(db, `rooms/${newRoomId}`), {
       game: selectedGame,
+      roomName: customRoomName || newRoomId,
       status: "lobby",
       roundStarted: false,
       createdAt: Date.now()
@@ -698,18 +736,9 @@ createRoomBtn.addEventListener("click", async () => {
   }
 });
 
-// Event: Einladungslink kopieren
+// Event: Einladungslink in Lobby kopieren
 copyLinkBtn.addEventListener("click", async () => {
-  if (!currentRoomId) return;
-  const inviteUrl = getInviteUrl(currentRoomId);
-  try {
-    await navigator.clipboard.writeText(inviteUrl);
-    copyFeedback.textContent = `Link kopiert: ${inviteUrl}`;
-    copyFeedback.hidden = false;
-  } catch {
-    copyFeedback.textContent = `Kopiere diesen Link manuell: ${inviteUrl}`;
-    copyFeedback.hidden = false;
-  }
+  await copyInviteLink(copyFeedback);
 });
 
 // Event: Freund tritt über Link bei
