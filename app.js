@@ -483,18 +483,18 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
     (isSelf ? " is-local" : "") +
     (isStoryteller ? " is-storyteller" : "");
 
-  const videoEl = document.createElement("video");
-  videoEl.autoplay = true;
-  videoEl.playsInline = true;
-  videoEl.muted = true;
+  // Linke Spalte neben der Kamera für den Ankreuz-Knopf
+  const voteColumn = document.createElement("div");
+  voteColumn.className = "vote-column";
+  voteColumn.hidden = true;
 
-  const voteBtn = document.createElement("button");
-  voteBtn.type = "button";
-  voteBtn.className = "vote-target-btn";
-  voteBtn.textContent = "Wählen";
-  voteBtn.hidden = true;
+  const voteCheckBtn = document.createElement("button");
+  voteCheckBtn.type = "button";
+  voteCheckBtn.className = "vote-check-btn";
+  voteCheckBtn.setAttribute("aria-label", `${player.name} wählen`);
+  voteCheckBtn.textContent = "";
 
-  voteBtn.addEventListener("click", async () => {
+  voteCheckBtn.addEventListener("click", async () => {
     if (!currentRoomId || !latestRoomData) return;
     const me = latestRoomData.players?.[clientId];
     if (!me || me.role === "storyteller") return;
@@ -507,6 +507,20 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
       votedFor: nextVotedFor
     });
   });
+
+  voteColumn.appendChild(voteCheckBtn);
+
+  // Rechter Bereich mit Kamera, Vote-Badge, Namensleiste und Rollen-Info
+  const mediaColumn = document.createElement("div");
+  mediaColumn.className = "tile-media-column";
+
+  const videoEl = document.createElement("video");
+  videoEl.autoplay = true;
+  videoEl.playsInline = true;
+  videoEl.muted = true;
+
+  const nightCover = document.createElement("div");
+  nightCover.className = "night-cam-cover";
 
   const voteBadge = document.createElement("div");
   voteBadge.className = "cam-vote-badge";
@@ -524,9 +538,6 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
 
   labelRow.appendChild(nameStrong);
   labelRow.appendChild(roleSpan);
-
-  const nightCover = document.createElement("div");
-  nightCover.className = "night-cam-cover";
 
   const roleBtn = document.createElement("button");
   roleBtn.type = "button";
@@ -551,22 +562,25 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
     renderVideoGrid(Object.entries(latestRoomData?.players || {}));
   });
 
-  tile.appendChild(videoEl);
-  tile.appendChild(voteBtn);
-  tile.appendChild(voteBadge);
-  tile.appendChild(labelRow);
-  tile.appendChild(nightCover);
-  tile.appendChild(roleBtn);
-  tile.appendChild(infoPanel);
+  mediaColumn.appendChild(videoEl);
+  mediaColumn.appendChild(nightCover);
+  mediaColumn.appendChild(voteBadge);
+  mediaColumn.appendChild(labelRow);
+  mediaColumn.appendChild(roleBtn);
+  mediaColumn.appendChild(infoPanel);
+
+  tile.appendChild(voteColumn);
+  tile.appendChild(mediaColumn);
 
   return {
     tile,
+    voteColumn,
+    voteCheckBtn,
     videoEl,
-    voteBtn,
+    nightCover,
     voteBadge,
     nameStrong,
     roleSpan,
-    nightCover,
     roleBtn,
     infoPanel
   };
@@ -615,12 +629,13 @@ function renderVideoGrid(playerEntries) {
 
     const {
       tile,
+      voteColumn,
+      voteCheckBtn,
       videoEl,
-      voteBtn,
+      nightCover,
       voteBadge,
       nameStrong,
       roleSpan,
-      nightCover,
       roleBtn,
       infoPanel
     } = entry;
@@ -629,6 +644,20 @@ function renderVideoGrid(playerEntries) {
       "video-tile" +
       (isSelf ? " is-local" : "") +
       (isStoryteller ? " is-storyteller" : "");
+
+    // Ankreuz-Knopf links neben der Kamera (nicht beim Spielleiter)
+    if (!isStoryteller && amIActivePlayer) {
+      const isChecked = me?.votedFor === id;
+      voteColumn.hidden = false;
+      voteCheckBtn.classList.toggle("is-checked", isChecked);
+      voteCheckBtn.setAttribute("aria-pressed", String(isChecked));
+      voteCheckBtn.textContent = isChecked ? "✓" : "";
+    } else {
+      voteColumn.hidden = true;
+      voteCheckBtn.classList.remove("is-checked");
+      voteCheckBtn.setAttribute("aria-pressed", "false");
+      voteCheckBtn.textContent = "";
+    }
 
     const streamToAttach = isSelf
       ? localStream
@@ -646,17 +675,6 @@ function renderVideoGrid(playerEntries) {
       videoEl.play().catch(() => {});
     } else if (!streamToAttach && videoEl.srcObject) {
       videoEl.srcObject = null;
-    }
-
-    // Wahl-Knopf an allen Spielerkacheln (außer beim Spielleiter)
-    if (!isStoryteller && amIActivePlayer) {
-      const isSelectedByMe = me?.votedFor === id;
-      voteBtn.hidden = false;
-      voteBtn.classList.toggle("is-selected", isSelectedByMe);
-      voteBtn.textContent = isSelectedByMe ? "Gewählt ✓" : "Wählen";
-    } else {
-      voteBtn.hidden = true;
-      voteBtn.classList.remove("is-selected");
     }
 
     // Anzeige des gewählten Spielers in der Facecam der wählenden Person:
@@ -680,10 +698,7 @@ function renderVideoGrid(playerEntries) {
     roleSpan.className = "role-pill " + (isStoryteller ? "role-storyteller" : "role-player");
     roleSpan.textContent = isStoryteller ? "Spielleiter / Erzähler" : "Spieler";
 
-    // Nacht-Verhalten:
-    // - Spielleiter: aufwachende Spieler normal sichtbar, andere Spielerkameras in Schwarzweiß
-    // - Wach gewordener Spieler: sieht sich selbst und Mitspieler mit derselben wachen Rolle normal, andere Spieler in Schwarzweiß, Spielleiter normal
-    // - Schlafender Spieler: eigene Kamera = "Du schläfst", andere Spieler = "Schläft", Spielleiter normal
+    // Nacht-Verhalten
     tile.classList.remove("is-night-black", "is-night-dimmed");
     if (!isStoryteller) {
       nightCover.textContent = isSelf ? "Du schläfst" : "Schläft";

@@ -263,7 +263,7 @@ input[type="number"]:focus {
 /* Video-Grid: align-items: start verhindert, dass Nachbarkacheln beim Aufklappen mitwachsen */
 .video-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   align-items: start;
   gap: 16px;
   margin-top: 16px;
@@ -271,6 +271,10 @@ input[type="number"]:focus {
 
 .video-tile {
   position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
   align-self: start;
   background: #11141d;
   border: 2px solid #2d354d;
@@ -283,6 +287,61 @@ input[type="number"]:focus {
 .video-tile.is-storyteller {
   border-color: #2d354d;
   box-shadow: none;
+}
+
+/* Linke Spalte in der Zeile für den Ankreuz-Knopf */
+.vote-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 4px;
+  flex: 0 0 auto;
+}
+
+.vote-column[hidden] {
+  display: none !important;
+}
+
+/* Knopf zum Ankreuzen links neben der Kamera */
+.vote-check-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 2px solid #4b5563;
+  background: #181d2b;
+  color: #e5e7eb;
+  font-size: 1rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+}
+
+.vote-check-btn:hover {
+  border-color: #eab308;
+  background: #232738;
+}
+
+.vote-check-btn:active {
+  transform: scale(0.95);
+}
+
+/* Goldene Markierung, wenn der Spieler diese Person gewählt hat */
+.vote-check-btn.is-checked {
+  background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
+  border-color: #fde047;
+  color: #1a1400;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
+}
+
+/* Rechter Bereich der Kachel: Kamera, Label, Rollen-Button */
+.tile-media-column {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .video-tile video {
@@ -308,9 +367,9 @@ input[type="number"]:focus {
 /* Schwarze Blende für schlafende Spieler mit weichem Ein-/Ausblenden */
 .night-cam-cover {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  right: 8px;
+  top: 0;
+  left: 0;
+  right: 0;
   aspect-ratio: 16 / 9;
   border-radius: 8px;
   background: #050608;
@@ -331,6 +390,25 @@ input[type="number"]:focus {
 /* Wenn Nacht aktiv ist und der Spieler schlafen soll: weich auf Schwarz blenden */
 #game-view .video-tile.is-night-black .night-cam-cover {
   opacity: 1;
+}
+
+/* Vote-Anzeige unten in der Kamera der wählenden Person */
+.cam-vote-badge {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 8;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid #f59e0b;
+  color: #fef3c7;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
 }
 
 .video-label {
@@ -518,52 +596,4 @@ input[type="number"]:focus {
   margin-top: 4px;
   font-size: 0.8rem;
   color: #9ca3af;
-}
-
-/* Knopf neben/auf der Spielerkachel zum Wählen dieser Person */
-.vote-target-btn {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 8;
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(99, 102, 241, 0.85);
-  background: rgba(17, 20, 29, 0.85);
-  color: #e0e7ff;
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-  backdrop-filter: blur(4px);
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
-}
-
-.vote-target-btn:hover {
-  background: rgba(49, 46, 129, 0.92);
-  border-color: #818cf8;
-}
-
-.vote-target-btn.is-selected {
-  background: #16a34a;
-  border-color: #4ade80;
-  color: #ffffff;
-}
-
-/* Vote-Anzeige unten in der Kamera der wählenden Person */
-.cam-vote-badge {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 44px;
-  z-index: 8;
-  padding: 5px 10px;
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.88);
-  border: 1px solid #f59e0b;
-  color: #fef3c7;
-  font-size: 0.84rem;
-  font-weight: 700;
-  text-align: center;
-  pointer-events: none;
-  backdrop-filter: blur(4px);
 }
