@@ -439,18 +439,23 @@ function renderVideoGrid(playerEntries) {
     tile.appendChild(videoEl);
     tile.appendChild(labelRow);
 
-    // Nacht-Verhalten:
-    // - Spielleiter: alle Spielerkameras in Schwarzweiß
-    // - Spieler: eigene Kamera wird zu "Du schläfst", Spielleiter bleibt sichtbar, alle anderen Spieler werden zu "Schläft"
-    if (isNightPhase && !isStoryteller) {
-      if (amIStoryteller) {
-        tile.classList.add("is-night-dimmed");
-      } else {
-        tile.classList.add("is-night-black");
+    // Nacht-Verhalten mit weichem Übergang:
+    // - Spielleiter: alle Spielerkameras blenden weich in Schwarzweiß
+    // - Spieler: eigene Kamera blendet weich zu "Du schläfst", Spielleiter bleibt sichtbar, andere Spieler blenden weich zu "Schläft"
+    if (!isStoryteller) {
+      if (!amIStoryteller) {
         const nightCover = document.createElement("div");
         nightCover.className = "night-cam-cover";
         nightCover.textContent = isSelf ? "Du schläfst" : "Schläft";
         tile.appendChild(nightCover);
+      }
+
+      if (isNightPhase) {
+        if (amIStoryteller) {
+          tile.classList.add("is-night-dimmed");
+        } else {
+          tile.classList.add("is-night-black");
+        }
       }
     }
 
