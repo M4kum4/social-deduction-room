@@ -18,17 +18,16 @@
         <input id="host-name-input" type="text" placeholder="z. B. Alex" maxlength="24" />
       </div>
 
-	<div class="form-group">
- 	 <label for="room-name-input">Raumname (optional)</label>
- 	 <input
-  	  id="room-name-input"
-  	  type="text"
- 	   maxlength="24"
-  	  placeholder="z. B. Raum X"
- 	 />
- 	 <span class="hint-text">Leer lassen für einen zufälligen 4-stelligen Raumcode.</span>
-	</div>
-
+      <div class="form-group">
+        <label for="room-name-input">Raumname (optional)</label>
+        <input
+          id="room-name-input"
+          type="text"
+          maxlength="24"
+          placeholder="z. B. Raum X"
+        />
+        <span class="hint-text">Leer lassen für einen zufälligen 4-stelligen Raumcode.</span>
+      </div>
 
       <div class="form-group">
         <span class="label-text">Spiel auswählen</span>
@@ -108,53 +107,54 @@
           <button id="deal-roles-start-btn" class="btn btn-success" type="button" disabled>
             Spiel Starten
           </button>
-	  <button id="reveal-votes-btn" type="button" class="btn btn-primary btn-small">
-  	    Votes zeigen
- 	  </button>
+          <button id="reveal-votes-btn" type="button" class="btn btn-primary btn-small">
+            Votes zeigen
+          </button>
           <button id="end-round-btn" class="btn btn-danger" type="button" disabled>
             Runde Beenden
           </button>
-	  <button id="invite-game-btn" type="button" class="btn btn-secondary">
- 	   Spieler einladen
-	  </button>
-	  <span id="game-invite-feedback" class="hint-text" hidden></span>
+          <button id="invite-game-btn" type="button" class="btn btn-secondary">
+            Spieler einladen
+          </button>
+          <span id="game-invite-feedback" class="hint-text" hidden></span>
         </div>
       </div>
 
-	<div id="live-join-box" class="join-box" hidden>
- 	 <label for="live-guest-name-input">Du trittst einem laufenden Spiel bei – wie heißt du?</label>
- 	 <div class="inline-row">
-  	  <input
-  	    id="live-guest-name-input"
-  	    type="text"
-  	    maxlength="24"
-  	    placeholder="Dein Name"
-  	  />
-  	  <button id="live-join-room-btn" type="button" class="btn btn-primary">
-  	    Spiel beitreten
-  	  </button>
- 	 </div>
- 	 <p id="live-join-error" class="error-text" hidden></p>
-	</div>
+      <p id="game-status-banner" class="hint-text"></p>
 
+      <div id="live-join-box" class="join-box" hidden>
+        <label for="live-guest-name-input">Du trittst einem laufenden Spiel bei – wie heißt du?</label>
+        <div class="inline-row">
+          <input
+            id="live-guest-name-input"
+            type="text"
+            maxlength="24"
+            placeholder="Dein Name"
+          />
+          <button id="live-join-room-btn" type="button" class="btn btn-primary">
+            Spiel beitreten
+          </button>
+        </div>
+        <p id="live-join-error" class="error-text" hidden></p>
+      </div>
 
-	<div class="game-layout">
- 	 <aside id="vote-tally-panel" class="vote-tally-panel" hidden>
-  	  <h3>Stimmenstand</h3>
-  	  <div id="vote-tally-list" class="vote-tally-list"></div>
-	  </aside>
+      <div class="game-layout">
+        <aside id="vote-tally-panel" class="vote-tally-panel" hidden>
+          <h3>Stimmenstand</h3>
+          <div id="vote-tally-list" class="vote-tally-list"></div>
+        </aside>
 
- 	 <div class="game-main-column">
-  	  <div id="game-participants-preview" class="participant-preview"></div>
- 	 </div>
+        <div class="game-main-column">
+          <div id="game-participants-preview" class="participant-preview"></div>
+        </div>
 
-	  <aside id="night-order-panel" class="night-order-panel" hidden>
-  	  <button id="toggle-phase-btn" type="button" class="btn btn-primary" style="width: 100%;">
- 	     Zur Nacht wechseln
-   	 </button>
-  	  <div id="night-order-list" class="night-order-list" hidden></div>
-  	</aside>
-	</div>
+        <aside id="night-order-panel" class="night-order-panel" hidden>
+          <button id="toggle-phase-btn" type="button" class="btn btn-primary" style="width: 100%;">
+            Zur Nacht wechseln
+          </button>
+          <div id="night-order-list" class="night-order-list" hidden></div>
+        </aside>
+      </div>
 
       <!-- Kleines Fenster am rechten Rand für die Rollen-Auswahl -->
       <aside id="role-picker-drawer" class="role-drawer" hidden>
