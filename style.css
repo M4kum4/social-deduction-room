@@ -10,18 +10,14 @@ body {
   line-height: 1.5;
 }
 
-#app {
-  width: 96vw;
-  max-width: 1760px;
-  margin: 0 auto;
-  padding: 24px 16px;
-}
-
+#app,
 #app.has-night-order,
 #app.has-vote-tally,
 #app.has-vote-tally.has-night-order {
-  width: 96vw;
-  max-width: 1840px;
+  width: 100%;
+  max-width: none;
+  margin: 0 auto;
+  padding: 16px 12px;
 }
 
 .video-grid {
@@ -54,7 +50,7 @@ body {
   background: #1b2030;
   border: 1px solid #2d354d;
   border-radius: 14px;
-  padding: 24px;
+  padding: 20px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
 }
 
