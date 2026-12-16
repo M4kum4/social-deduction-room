@@ -688,7 +688,7 @@ function renderVideoGrid(playerEntries) {
 
     if (canSeeThisVote) {
       voteBadge.hidden = false;
-      voteBadge.textContent = `Wählt: ${votedTarget.name}`;
+      voteBadge.textContent = votedTarget.name;
     } else {
       voteBadge.hidden = true;
       voteBadge.textContent = "";
