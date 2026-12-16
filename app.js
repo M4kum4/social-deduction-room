@@ -811,7 +811,7 @@ function subscribeToRoom(roomId) {
         if (amIStoryteller) {
           gameStatusBanner.textContent = data.awakeRole
             ? `Nachtphase: ${data.awakeRole} ist gerade wach.`
-            : "Nachtphase: Alle Spielerkameras werden in Schwarzweiß angezeigt.";
+            : "Nachtphase.";
         } else if (me?.gameRole && data.awakeRole === me.gameRole) {
           gameStatusBanner.textContent = `Nachtphase: Deine Rolle (${me.gameRole}) ist wach.`;
         } else {
