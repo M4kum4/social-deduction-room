@@ -20,6 +20,14 @@ body {
   max-width: 1140px;
 }
 
+#app.has-vote-tally {
+  max-width: 1140px;
+}
+
+#app.has-vote-tally.has-night-order {
+  max-width: 1400px;
+}
+
 .card {
   background: #1b2030;
   border: 1px solid #2d354d;
@@ -234,7 +242,7 @@ input[type="number"]:focus {
   border: 1px solid #2d354d;
 }
 
-/* Zweispaltiges Layout für Spielbereich und rechte Spalte */
+/* Dreispaltiges Layout: links Stimmenstand, Mitte Kameras, rechts Nachtzyklus */
 .game-layout {
   display: flex;
   align-items: flex-start;
@@ -245,6 +253,40 @@ input[type="number"]:focus {
 .game-main-column {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.vote-tally-panel {
+  width: 230px;
+  flex: 0 0 230px;
+  background: #141824;
+  border: 1px solid #2d354d;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.vote-tally-panel[hidden] {
+  display: none !important;
+}
+
+.vote-tally-panel h3 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+}
+
+.vote-tally-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vote-tally-item {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #1b2030;
+  border: 1px solid #2e3750;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #f3f4f6;
 }
 
 .night-order-panel {
@@ -263,7 +305,7 @@ input[type="number"]:focus {
 /* Video-Grid: align-items: start verhindert, dass Nachbarkacheln beim Aufklappen mitwachsen */
 .video-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   align-items: start;
   gap: 16px;
   margin-top: 16px;
@@ -271,82 +313,27 @@ input[type="number"]:focus {
 
 .video-tile {
   position: relative;
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 10px;
   align-self: start;
   background: #11141d;
   border: 2px solid #2d354d;
   border-radius: 12px;
-  overflow: visible;
+  overflow: hidden;
   padding: 8px;
 }
 
-.vote-column {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding-top: 6px;
-  flex: 0 0 auto;
+/* Orangenen Rahmen beim Spielleiter entfernen */
+.video-tile.is-storyteller {
+  border-color: #2d354d;
+  box-shadow: none;
 }
 
-.vote-column[hidden] {
-  display: none !important;
-}
-
-.vote-check-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  border: 2px solid #4b5563;
-  background: #181d2b;
-  color: #e5e7eb;
-  font-size: 1rem;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
-}
-
-.vote-check-btn:hover {
-  border-color: #eab308;
-  background: #232738;
-}
-
-.vote-check-btn:active {
-  transform: scale(0.95);
-}
-
-.vote-check-btn.is-checked {
-  background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
-  border-color: #fde047;
-  color: #1a1400;
-  box-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
-}
-
-.tile-media-column {
-  position: relative;
-  display: block;
-  flex: 1 1 0;
-  width: 100%;
-  min-width: 0;
-}
-
-.tile-media-column video,
 .video-tile video {
-  width: 100% !important;
+  width: 100%;
   aspect-ratio: 16 / 9;
-  min-height: 140px;
   object-fit: cover;
   border-radius: 8px;
   background: #090b10;
-  display: block !important;
-  visibility: visible !important;
-  opacity: 1 !important;
+  display: block;
   filter: grayscale(0%) contrast(100%) brightness(100%);
   transition: filter 0.8s ease-in-out;
 }
@@ -355,6 +342,7 @@ input[type="number"]:focus {
   transform: scaleX(-1);
 }
 
+/* Spielleiter in der Nacht: weich in Schwarzweiß */
 #game-view .video-tile.is-night-dimmed video {
   filter: grayscale(100%) contrast(1.05) brightness(0.85);
 }
@@ -362,9 +350,9 @@ input[type="number"]:focus {
 /* Schwarze Blende für schlafende Spieler mit weichem Ein-/Ausblenden */
 .night-cam-cover {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: 8px;
+  left: 8px;
+  right: 8px;
   aspect-ratio: 16 / 9;
   border-radius: 8px;
   background: #050608;
@@ -390,8 +378,8 @@ input[type="number"]:focus {
 /* Vote-Anzeige unten in der Kamera der wählenden Person */
 .cam-vote-badge {
   position: absolute;
-  left: 8px;
-  right: 8px;
+  left: 14px;
+  right: 14px;
   bottom: 44px;
   z-index: 8;
   padding: 5px 10px;
@@ -404,6 +392,35 @@ input[type="number"]:focus {
   text-align: center;
   pointer-events: none;
   backdrop-filter: blur(4px);
+}
+
+/* Wählen-Button auf der Spielerkachel */
+.vote-target-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 8;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(99, 102, 241, 0.85);
+  background: rgba(17, 20, 29, 0.85);
+  color: #e0e7ff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.vote-target-btn:hover {
+  background: rgba(49, 46, 129, 0.92);
+  border-color: #818cf8;
+}
+
+.vote-target-btn.is-selected {
+  background: #16a34a;
+  border-color: #4ade80;
+  color: #ffffff;
 }
 
 .video-label {
@@ -529,6 +546,7 @@ input[type="number"]:focus {
     flex-direction: column;
   }
 
+  .vote-tally-panel,
   .night-order-panel {
     width: 100%;
     flex: 1 1 auto;
@@ -591,54 +609,4 @@ input[type="number"]:focus {
   margin-top: 4px;
   font-size: 0.8rem;
   color: #9ca3af;
-}
-
-
-#app.has-vote-tally {
-  max-width: 1140px;
-}
-
-#app.has-vote-tally.has-night-order {
-  max-width: 1400px;
-}
-
-.vote-tally-panel {
-  width: 230px;
-  flex: 0 0 230px;
-  background: #141824;
-  border: 1px solid #2d354d;
-  border-radius: 12px;
-  padding: 16px;
-}
-
-.vote-tally-panel[hidden] {
-  display: none !important;
-}
-
-.vote-tally-panel h3 {
-  margin: 0 0 12px;
-  font-size: 1rem;
-}
-
-.vote-tally-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.vote-tally-item {
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: #1b2030;
-  border: 1px solid #2e3750;
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: #f3f4f6;
-}
-
-@media (max-width: 820px) {
-  .vote-tally-panel {
-    width: 100%;
-    flex: 1 1 auto;
-  }
 }

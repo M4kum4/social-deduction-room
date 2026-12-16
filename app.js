@@ -544,17 +544,18 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
     (isSelf ? " is-local" : "") +
     (isStoryteller ? " is-storyteller" : "");
 
-  const voteColumn = document.createElement("div");
-  voteColumn.className = "vote-column";
-  voteColumn.hidden = true;
+  const videoEl = document.createElement("video");
+  videoEl.autoplay = true;
+  videoEl.playsInline = true;
+  videoEl.muted = true;
 
-  const voteCheckBtn = document.createElement("button");
-  voteCheckBtn.type = "button";
-  voteCheckBtn.className = "vote-check-btn";
-  voteCheckBtn.setAttribute("aria-label", `${player.name} wählen`);
-  voteCheckBtn.textContent = "";
+  const voteBtn = document.createElement("button");
+  voteBtn.type = "button";
+  voteBtn.className = "vote-target-btn";
+  voteBtn.textContent = "Wählen";
+  voteBtn.hidden = true;
 
-  voteCheckBtn.addEventListener("click", async () => {
+  voteBtn.addEventListener("click", async () => {
     if (!currentRoomId || !latestRoomData) return;
     const me = latestRoomData.players?.[clientId];
     if (!me || me.role === "storyteller") return;
@@ -567,19 +568,6 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
       votedFor: nextVotedFor
     });
   });
-
-  voteColumn.appendChild(voteCheckBtn);
-
-  const mediaColumn = document.createElement("div");
-  mediaColumn.className = "tile-media-column";
-
-  const videoEl = document.createElement("video");
-  videoEl.autoplay = true;
-  videoEl.playsInline = true;
-  videoEl.muted = true;
-
-  const nightCover = document.createElement("div");
-  nightCover.className = "night-cam-cover";
 
   const voteBadge = document.createElement("div");
   voteBadge.className = "cam-vote-badge";
@@ -597,6 +585,9 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
 
   labelRow.appendChild(nameStrong);
   labelRow.appendChild(roleSpan);
+
+  const nightCover = document.createElement("div");
+  nightCover.className = "night-cam-cover";
 
   const roleBtn = document.createElement("button");
   roleBtn.type = "button";
@@ -621,28 +612,15 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
     renderVideoGrid(Object.entries(latestRoomData?.players || {}));
   });
 
-  mediaColumn.appendChild(videoEl);
-  mediaColumn.appendChild(nightCover);
-  mediaColumn.appendChild(voteBadge);
-  mediaColumn.appendChild(labelRow);
-  mediaColumn.appendChild(roleBtn);
-  mediaColumn.appendChild(infoPanel);
+  tile.appendChild(videoEl);
+  tile.appendChild(voteBtn);
+  tile.appendChild(voteBadge);
+  tile.appendChild(labelRow);
+  tile.appendChild(nightCover);
+  tile.appendChild(roleBtn);
+  tile.appendChild(infoPanel);
 
-  tile.appendChild(voteColumn);
-  tile.appendChild(mediaColumn);
-
-  return {
-    tile,
-    voteColumn,
-    voteCheckBtn,
-    videoEl,
-    nightCover,
-    voteBadge,
-    nameStrong,
-    roleSpan,
-    roleBtn,
-    infoPanel
-  };
+  return { tile, videoEl, voteBtn, voteBadge, nameStrong, roleSpan, nightCover, roleBtn, infoPanel };
 }
 
 function renderVideoGrid(playerEntries) {
@@ -686,18 +664,7 @@ function renderVideoGrid(playerEntries) {
       gameParticipantsPreview.appendChild(entry.tile);
     }
 
-    const {
-      tile,
-      voteColumn,
-      voteCheckBtn,
-      videoEl,
-      nightCover,
-      voteBadge,
-      nameStrong,
-      roleSpan,
-      roleBtn,
-      infoPanel
-    } = entry;
+    const { tile, videoEl, voteBtn, voteBadge, nameStrong, roleSpan, nightCover, roleBtn, infoPanel } = entry;
 
     tile.className =
       "video-tile" +
@@ -705,32 +672,30 @@ function renderVideoGrid(playerEntries) {
       (isStoryteller ? " is-storyteller" : "");
 
     if (!isStoryteller && amIActivePlayer) {
-      const isChecked = me?.votedFor === id;
-      voteColumn.hidden = false;
-      voteCheckBtn.classList.toggle("is-checked", isChecked);
-      voteCheckBtn.setAttribute("aria-pressed", String(isChecked));
-      voteCheckBtn.textContent = isChecked ? "✓" : "";
+      const isSelectedByMe = me?.votedFor === id;
+      voteBtn.hidden = false;
+      voteBtn.classList.toggle("is-selected", isSelectedByMe);
+      voteBtn.textContent = isSelectedByMe ? "Gewählt ✓" : "Wählen";
     } else {
-      voteColumn.hidden = true;
-      voteCheckBtn.classList.remove("is-checked");
-      voteCheckBtn.setAttribute("aria-pressed", "false");
-      voteCheckBtn.textContent = "";
+      voteBtn.hidden = true;
+      voteBtn.classList.remove("is-selected");
     }
 
-const streamToAttach = isSelf
+    const streamToAttach = isSelf
       ? localStream
       : (player.peerId ? remoteStreams.get(player.peerId) : null);
 
-    if (streamToAttach) {
-      if (videoEl.srcObject !== streamToAttach) {
-        videoEl.srcObject = streamToAttach;
-      }
-      if (videoEl.paused) {
-        videoEl.play().catch((err) => {
-          console.warn("videoEl.play() blockiert oder noch nicht bereit:", err);
-        });
-      }
-    } else if (videoEl.srcObject) {
+    if (streamToAttach && videoEl.srcObject !== streamToAttach) {
+      videoEl.srcObject = streamToAttach;
+      videoEl.addEventListener(
+        "loadedmetadata",
+        () => {
+          videoEl.play().catch(() => {});
+        },
+        { once: true }
+      );
+      videoEl.play().catch(() => {});
+    } else if (!streamToAttach && videoEl.srcObject) {
       videoEl.srcObject = null;
     }
 
