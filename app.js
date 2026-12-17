@@ -481,7 +481,7 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
   tile.className =
     "video-tile" +
     (isSelf ? " is-local" : "") +
-    (isStoryteller ? " is-storyteller" : "");
+    (isStoryteller ? " is-storyteller is-storyteller-tile" : "");
 
   // Linke Spalte neben der Kamera für den Ankreuz-Knopf
   const voteColumn = document.createElement("div");
@@ -643,7 +643,7 @@ function renderVideoGrid(playerEntries) {
     tile.className =
       "video-tile" +
       (isSelf ? " is-local" : "") +
-      (isStoryteller ? " is-storyteller" : "");
+      (isStoryteller ? " is-storyteller is-storyteller-tile" : "");
 
     // Ankreuz-Knopf links neben der Kamera (nicht beim Spielleiter)
     if (!isStoryteller && amIActivePlayer) {
