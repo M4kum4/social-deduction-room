@@ -546,16 +546,16 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
     if (!currentRoomId || !latestRoomData) return;
     const me = latestRoomData.players?.[clientId];
     const isNight = latestRoomData.phase === "night";
-    const isAmorAwake =
+    const canManageLovers =
       isNight &&
-      me?.gameRole === "Amor" &&
-      latestRoomData.awakeRole === "Amor";
+      latestRoomData.awakeRole === "Amor" &&
+      (me?.role === "storyteller" || me?.gameRole === "Amor");
     const isLocked = Boolean(latestRoomData.loversLocked) || !isNight;
 
-    if (!isAmorAwake || isLocked) return;
+    if (!canManageLovers || isLocked) return;
 
     const targetPlayer = latestRoomData.players?.[id];
-    if (!targetPlayer || targetPlayer.role === "storyteller" || id === clientId) return;
+    if (!targetPlayer || targetPlayer.role === "storyteller") return;
 
     const currentLovers = getLoverIds(latestRoomData);
     const alreadyLoved = currentLovers.includes(id);
@@ -681,6 +681,11 @@ function renderVideoGrid(playerEntries) {
   const areLoversRevealedToLovers = Boolean(latestRoomData?.loversRevealed);
   const amIAmor = me?.gameRole === "Amor";
   const amILover = loverIds.includes(clientId);
+  const canShowHeartControlsNow =
+    isNightPhase &&
+    awakeRole === "Amor" &&
+    !areLoversLocked &&
+    (amIStoryteller || amIAmor);
 
   const activeIds = new Set(playerEntries.map(([id]) => id));
 
@@ -729,17 +734,10 @@ function renderVideoGrid(playerEntries) {
       (isStoryteller ? " is-storyteller is-storyteller-tile" : "");
 
     // Linke Spalte:
-    // - Ankreuz-Knopf (✓) für aktive Spieler an den Spieler-Kacheln
-    // - Herz-Button (♥) NUR für Amor, und NUR wenn Amor in der Nacht gerade wach ist
+    // - Ankreuz-Knopf (✓) nur für aktive Spieler an den Spieler-Kacheln
+    // - Herz-Button (♥) nur für Amor (inkl. eigener Kachel) und den Spielleiter, wenn Amor nachts wach ist
     const canShowVoteBtn = !isStoryteller && amIActivePlayer;
-    const canShowHeartBtn =
-      !amIStoryteller &&
-      !isStoryteller &&
-      !isSelf &&
-      isNightPhase &&
-      me?.gameRole === "Amor" &&
-      awakeRole === "Amor" &&
-      !areLoversLocked;
+    const canShowHeartBtn = !isStoryteller && canShowHeartControlsNow;
 
     if (canShowVoteBtn) {
       const isChecked = me?.votedFor === id;
@@ -945,7 +943,7 @@ function subscribeToRoom(roomId) {
         } else if (me?.gameRole && data.awakeRole === me.gameRole) {
           if (me.gameRole === "Amor" && !data.loversLocked) {
             gameStatusBanner.textContent =
-              "Nachtphase: Du bist Amor – gib bis zu 2 Spielern mit ♥ ein Herz.";
+              "Nachtphase: Du bist Amor – gib bis zu 2 Spielern (auch dir selbst) mit ♥ ein Herz.";
           } else {
             gameStatusBanner.textContent = `Nachtphase: Deine Rolle (${me.gameRole}) ist wach.`;
           }
