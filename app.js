@@ -728,7 +728,14 @@ function renderVideoGrid(playerEntries) {
 
     // Linke Spalte: Vote-Button + ggf. Herz-Button für Amor
     const canShowVoteBtn = !isStoryteller && amIActivePlayer;
-    const canShowHeartBtn = !isStoryteller && !isSelf && isAmorAwakeNow && !areLoversLocked;
+    const canShowHeartBtn =
+      !amIStoryteller &&
+      !isStoryteller &&
+      !isSelf &&
+      isNightPhase &&
+      me?.gameRole === "Amor" &&
+      awakeRole === "Amor" &&
+      !areLoversLocked;
 
     if (canShowVoteBtn) {
       const isChecked = me?.votedFor === id;
