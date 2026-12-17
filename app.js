@@ -510,69 +510,46 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
     (isSelf ? " is-local" : "") +
     (isStoryteller ? " is-storyteller is-storyteller-tile" : "");
 
-  // Linke Spalte neben der Kamera für Vote- und Amor-Herz-Button
-  const voteColumn = document.createElement("div");
-  voteColumn.className = "vote-column";
-  voteColumn.hidden = true;
+// Linke Spalte:
+    // - Ankreuz-Knopf (✓) für aktive Spieler an den Spieler-Kacheln
+    // - Herz-Button (♥) NUR für Amor, und NUR wenn Amor in der Nacht gerade wach ist
+    const canShowVoteBtn = !isStoryteller && amIActivePlayer;
+    const canShowHeartBtn =
+      !amIStoryteller &&
+      !isStoryteller &&
+      !isSelf &&
+      isNightPhase &&
+      me?.gameRole === "Amor" &&
+      awakeRole === "Amor" &&
+      !areLoversLocked;
 
-  const voteCheckBtn = document.createElement("button");
-  voteCheckBtn.type = "button";
-  voteCheckBtn.className = "vote-check-btn";
-  voteCheckBtn.setAttribute("aria-label", `${player.name} wählen`);
-  voteCheckBtn.textContent = "";
-
-  voteCheckBtn.addEventListener("click", async () => {
-    if (!currentRoomId || !latestRoomData) return;
-    const me = latestRoomData.players?.[clientId];
-    if (!me || me.role === "storyteller") return;
-
-    const targetPlayer = latestRoomData.players?.[id];
-    if (!targetPlayer || targetPlayer.role === "storyteller") return;
-
-    const nextVotedFor = me.votedFor === id ? null : id;
-    await update(ref(db, `rooms/${currentRoomId}/players/${clientId}`), {
-      votedFor: nextVotedFor
-    });
-  });
-
-  const loveHeartBtn = document.createElement("button");
-  loveHeartBtn.type = "button";
-  loveHeartBtn.className = "love-heart-btn";
-  loveHeartBtn.setAttribute("aria-label", `${player.name} ein Herz geben`);
-  loveHeartBtn.textContent = "♥";
-  loveHeartBtn.hidden = true;
-
-  loveHeartBtn.addEventListener("click", async () => {
-    if (!currentRoomId || !latestRoomData) return;
-    const me = latestRoomData.players?.[clientId];
-    const isNight = latestRoomData.phase === "night";
-    const isAmorAwake = isNight && me?.gameRole === "Amor" && latestRoomData.awakeRole === "Amor";
-    const isLocked = Boolean(latestRoomData.loversLocked) || !isNight;
-
-    if (!isAmorAwake || isLocked) return;
-
-    const targetPlayer = latestRoomData.players?.[id];
-    if (!targetPlayer || targetPlayer.role === "storyteller" || id === clientId) return;
-
-    const currentLovers = getLoverIds(latestRoomData);
-    const alreadyLoved = currentLovers.includes(id);
-
-    let nextLovers;
-    if (alreadyLoved) {
-      nextLovers = currentLovers.filter((lid) => lid !== id);
+    if (canShowVoteBtn) {
+      const isChecked = me?.votedFor === id;
+      voteCheckBtn.hidden = false;
+      voteCheckBtn.classList.toggle("is-checked", isChecked);
+      voteCheckBtn.setAttribute("aria-pressed", String(isChecked));
+      voteCheckBtn.textContent = isChecked ? "✓" : "";
     } else {
-      if (currentLovers.length >= 2) return;
-      nextLovers = [...currentLovers, id];
+      voteCheckBtn.hidden = true;
+      voteCheckBtn.classList.remove("is-checked");
+      voteCheckBtn.setAttribute("aria-pressed", "false");
+      voteCheckBtn.textContent = "";
     }
 
-    await update(ref(db, `rooms/${currentRoomId}`), {
-      lovers: nextLovers.length > 0 ? nextLovers : null
-    });
-  });
+    if (canShowHeartBtn) {
+      const isLoved = loverIds.includes(id);
+      loveHeartBtn.hidden = false;
+      loveHeartBtn.classList.toggle("is-loved", isLoved);
+      loveHeartBtn.setAttribute("aria-pressed", String(isLoved));
+      loveHeartBtn.disabled = !isLoved && loverIds.length >= 2;
+    } else {
+      loveHeartBtn.hidden = true;
+      loveHeartBtn.classList.remove("is-loved");
+      loveHeartBtn.setAttribute("aria-pressed", "false");
+      loveHeartBtn.disabled = false;
+    }
 
-  voteColumn.appendChild(voteCheckBtn);
-  voteColumn.appendChild(loveHeartBtn);
-
+    voteColumn.hidden = !(canShowVoteBtn || canShowHeartBtn);
   // Rechter Bereich mit Kamera, Vote-Badge, Herz-Badge, Namensleiste und Rollen-Info
   const mediaColumn = document.createElement("div");
   mediaColumn.className = "tile-media-column";
