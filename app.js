@@ -678,12 +678,14 @@ function renderVideoGrid(playerEntries) {
     }
 
     // Anzeige des gewählten Spielers in der Facecam der wählenden Person:
-    // Vor Freigabe ("Votes zeigen") sehen es nur der wählende Spieler selbst und der Spielleiter.
-    // Nach Freigabe sehen es alle Spieler.
+    // - Vor Freigabe ("Votes zeigen") sehen es nur der wählende Spieler selbst und der Spielleiter.
+    // - In der Nacht sehen alle aktuell wachen Spieler zusätzlich sofort die Votes der anderen wachen Spieler.
+    // - Nach Freigabe sehen es alle Spieler.
     const votedTargetId = !isStoryteller ? player.votedFor : null;
     const votedTarget = votedTargetId ? playersObj[votedTargetId] : null;
+    const canSeeNightAwakeVote = isNightPhase && isMyRoleAwake && isThisPlayerAwake;
     const canSeeThisVote = Boolean(
-      votedTarget && (votesRevealed || amIStoryteller || isSelf)
+      votedTarget && (votesRevealed || amIStoryteller || isSelf || canSeeNightAwakeVote)
     );
 
     if (canSeeThisVote) {
