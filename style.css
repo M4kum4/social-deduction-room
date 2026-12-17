@@ -680,3 +680,61 @@ input[type="number"]:focus {
   font-size: 0.8rem;
   color: #9ca3af;
 }
+
+/* Herz-Button für Amor neben der Kamera */
+.love-heart-btn {
+  width: 34px;
+  height: 34px;
+  margin-top: 6px;
+  border-radius: 8px;
+  border: 2px solid #6b7280;
+  background: #181d2b;
+  color: #f472b6;
+  font-size: 1rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+}
+
+.love-heart-btn:hover:not(:disabled) {
+  border-color: #ec4899;
+  background: #2b1826;
+}
+
+.love-heart-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.love-heart-btn.is-loved {
+  background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
+  border-color: #f9a8d4;
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(236, 72, 153, 0.55);
+}
+
+.love-heart-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Sichtbares Herz-Badge auf der Kachel der Verliebten */
+.lover-heart-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 9;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(131, 24, 67, 0.92);
+  border: 1px solid #f472b6;
+  color: #fce7f3;
+  font-size: 0.82rem;
+  font-weight: 700;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+

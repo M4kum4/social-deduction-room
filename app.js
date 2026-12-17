@@ -26,6 +26,7 @@ const db = getDatabase(app);
 // Reihenfolge der Rollen von oben nach unten, in der sie nachts aufwachen
 const NIGHT_WAKE_ORDER = [
   "Amor",
+  "Verliebte",
   "Kleines Mädchen",
   "Werwolf",
   "Seherin",
@@ -142,6 +143,18 @@ const tileElementsById = new Map();
 function formatGameName(gameKey) {
   if (gameKey === "botc") return "Blood on the Clocktower";
   return "Werwolf";
+}
+
+function getLoverIds(roomData = latestRoomData) {
+  const raw = roomData?.lovers;
+  if (!raw) return [];
+  if (Array.isArray(raw)) {
+    return raw.filter(Boolean);
+  }
+  if (typeof raw === "object") {
+    return Object.keys(raw).filter((k) => Boolean(raw[k]));
+  }
+  return [];
 }
 
 function generateRoomCode(length = 4) {
@@ -412,6 +425,12 @@ function syncRightColumn(playerEntries, amIStoryteller, isNightPhase) {
     return;
   }
 
+  const playersById = new Map(playerEntries);
+  const loverIds = getLoverIds(latestRoomData);
+  const loverNames = loverIds
+    .map((lid) => playersById.get(lid)?.name)
+    .filter(Boolean);
+
   const playersByRole = new Map();
   playerEntries.forEach(([, player]) => {
     if (player.role === "storyteller" || !player.gameRole) return;
@@ -420,6 +439,10 @@ function syncRightColumn(playerEntries, amIStoryteller, isNightPhase) {
     }
     playersByRole.get(player.gameRole).push(player.name);
   });
+
+  if (loverIds.length === 2 && loverNames.length === 2) {
+    playersByRole.set("Verliebte", loverNames);
+  }
 
   const activeNightRoles = NIGHT_WAKE_ORDER.filter((roleName) => playersByRole.has(roleName));
   const awakeRole = latestRoomData?.awakeRole || null;
@@ -467,9 +490,13 @@ function syncRightColumn(playerEntries, amIStoryteller, isNightPhase) {
     btn.addEventListener("click", async () => {
       if (!currentRoomId || !latestRoomData || latestRoomData.phase !== "night") return;
       const nextAwakeRole = latestRoomData.awakeRole === roleName ? null : roleName;
-      await update(ref(db, `rooms/${currentRoomId}`), {
+      const updates = {
         awakeRole: nextAwakeRole
-      });
+      };
+      if (roleName === "Verliebte" && nextAwakeRole === "Verliebte") {
+        updates.loversRevealed = true;
+      }
+      await update(ref(db, `rooms/${currentRoomId}`), updates);
     });
 
     nightOrderList.appendChild(btn);
@@ -483,7 +510,7 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
     (isSelf ? " is-local" : "") +
     (isStoryteller ? " is-storyteller is-storyteller-tile" : "");
 
-  // Linke Spalte neben der Kamera für den Ankreuz-Knopf
+  // Linke Spalte neben der Kamera für Vote- und Amor-Herz-Button
   const voteColumn = document.createElement("div");
   voteColumn.className = "vote-column";
   voteColumn.hidden = true;
@@ -508,9 +535,45 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
     });
   });
 
-  voteColumn.appendChild(voteCheckBtn);
+  const loveHeartBtn = document.createElement("button");
+  loveHeartBtn.type = "button";
+  loveHeartBtn.className = "love-heart-btn";
+  loveHeartBtn.setAttribute("aria-label", `${player.name} ein Herz geben`);
+  loveHeartBtn.textContent = "♥";
+  loveHeartBtn.hidden = true;
 
-  // Rechter Bereich mit Kamera, Vote-Badge, Namensleiste und Rollen-Info
+  loveHeartBtn.addEventListener("click", async () => {
+    if (!currentRoomId || !latestRoomData) return;
+    const me = latestRoomData.players?.[clientId];
+    const isNight = latestRoomData.phase === "night";
+    const isAmorAwake = isNight && me?.gameRole === "Amor" && latestRoomData.awakeRole === "Amor";
+    const isLocked = Boolean(latestRoomData.loversLocked) || !isNight;
+
+    if (!isAmorAwake || isLocked) return;
+
+    const targetPlayer = latestRoomData.players?.[id];
+    if (!targetPlayer || targetPlayer.role === "storyteller" || id === clientId) return;
+
+    const currentLovers = getLoverIds(latestRoomData);
+    const alreadyLoved = currentLovers.includes(id);
+
+    let nextLovers;
+    if (alreadyLoved) {
+      nextLovers = currentLovers.filter((lid) => lid !== id);
+    } else {
+      if (currentLovers.length >= 2) return;
+      nextLovers = [...currentLovers, id];
+    }
+
+    await update(ref(db, `rooms/${currentRoomId}`), {
+      lovers: nextLovers.length > 0 ? nextLovers : null
+    });
+  });
+
+  voteColumn.appendChild(voteCheckBtn);
+  voteColumn.appendChild(loveHeartBtn);
+
+  // Rechter Bereich mit Kamera, Vote-Badge, Herz-Badge, Namensleiste und Rollen-Info
   const mediaColumn = document.createElement("div");
   mediaColumn.className = "tile-media-column";
 
@@ -521,6 +584,11 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
 
   const nightCover = document.createElement("div");
   nightCover.className = "night-cam-cover";
+
+  const loverBadge = document.createElement("div");
+  loverBadge.className = "lover-heart-badge";
+  loverBadge.hidden = true;
+  loverBadge.textContent = "♥ Verliebt";
 
   const voteBadge = document.createElement("div");
   voteBadge.className = "cam-vote-badge";
@@ -564,6 +632,7 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
 
   mediaColumn.appendChild(videoEl);
   mediaColumn.appendChild(nightCover);
+  mediaColumn.appendChild(loverBadge);
   mediaColumn.appendChild(voteBadge);
   mediaColumn.appendChild(labelRow);
   mediaColumn.appendChild(roleBtn);
@@ -576,8 +645,10 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
     tile,
     voteColumn,
     voteCheckBtn,
+    loveHeartBtn,
     videoEl,
     nightCover,
+    loverBadge,
     voteBadge,
     nameStrong,
     roleSpan,
@@ -602,6 +673,13 @@ function renderVideoGrid(playerEntries) {
     Boolean(me?.gameRole) &&
     awakeRole === me.gameRole;
 
+  const loverIds = getLoverIds(latestRoomData);
+  const isAmorAwakeNow = isNightPhase && me?.gameRole === "Amor" && awakeRole === "Amor";
+  const areLoversLocked = Boolean(latestRoomData?.loversLocked) || !isNightPhase;
+  const areLoversRevealedToLovers = Boolean(latestRoomData?.loversRevealed);
+  const amIAmor = me?.gameRole === "Amor";
+  const amILover = loverIds.includes(clientId);
+
   const activeIds = new Set(playerEntries.map(([id]) => id));
 
   for (const [existingId, entry] of tileElementsById.entries()) {
@@ -614,11 +692,12 @@ function renderVideoGrid(playerEntries) {
   playerEntries.forEach(([id, player]) => {
     const isSelf = id === clientId;
     const isStoryteller = player.role === "storyteller";
+    const isThisLover = loverIds.includes(id);
     const isThisPlayerAwake =
       isNightPhase &&
       !isStoryteller &&
-      Boolean(awakeRole) &&
-      player.gameRole === awakeRole;
+      ((Boolean(awakeRole) && player.gameRole === awakeRole) ||
+        (awakeRole === "Verliebte" && isThisLover));
 
     let entry = tileElementsById.get(id);
     if (!entry) {
@@ -631,8 +710,10 @@ function renderVideoGrid(playerEntries) {
       tile,
       voteColumn,
       voteCheckBtn,
+      loveHeartBtn,
       videoEl,
       nightCover,
+      loverBadge,
       voteBadge,
       nameStrong,
       roleSpan,
@@ -645,19 +726,46 @@ function renderVideoGrid(playerEntries) {
       (isSelf ? " is-local" : "") +
       (isStoryteller ? " is-storyteller is-storyteller-tile" : "");
 
-    // Ankreuz-Knopf links neben der Kamera (nicht beim Spielleiter)
-    if (!isStoryteller && amIActivePlayer) {
+    // Linke Spalte: Vote-Button + ggf. Herz-Button für Amor
+    const canShowVoteBtn = !isStoryteller && amIActivePlayer;
+    const canShowHeartBtn = !isStoryteller && !isSelf && isAmorAwakeNow && !areLoversLocked;
+
+    if (canShowVoteBtn) {
       const isChecked = me?.votedFor === id;
-      voteColumn.hidden = false;
+      voteCheckBtn.hidden = false;
       voteCheckBtn.classList.toggle("is-checked", isChecked);
       voteCheckBtn.setAttribute("aria-pressed", String(isChecked));
       voteCheckBtn.textContent = isChecked ? "✓" : "";
     } else {
-      voteColumn.hidden = true;
+      voteCheckBtn.hidden = true;
       voteCheckBtn.classList.remove("is-checked");
       voteCheckBtn.setAttribute("aria-pressed", "false");
       voteCheckBtn.textContent = "";
     }
+
+    if (canShowHeartBtn) {
+      const isLoved = loverIds.includes(id);
+      loveHeartBtn.hidden = false;
+      loveHeartBtn.classList.toggle("is-loved", isLoved);
+      loveHeartBtn.setAttribute("aria-pressed", String(isLoved));
+      loveHeartBtn.disabled = !isLoved && loverIds.length >= 2;
+    } else {
+      loveHeartBtn.hidden = true;
+      loveHeartBtn.classList.remove("is-loved");
+      loveHeartBtn.setAttribute("aria-pressed", "false");
+      loveHeartBtn.disabled = false;
+    }
+
+    voteColumn.hidden = !(canShowVoteBtn || canShowHeartBtn);
+
+    // Herz-Anzeige für Verliebte:
+    // - Spielleiter und Amor sehen sie durchgängig
+    // - Verliebte sehen ihr eigenes Herz und das des anderen Verliebten erst nach Aufwecken durch den Spielleiter
+    const canSeeThisHeart = Boolean(
+      isThisLover &&
+        (amIStoryteller || amIAmor || (amILover && areLoversRevealedToLovers))
+    );
+    loverBadge.hidden = !canSeeThisHeart;
 
     const streamToAttach = isSelf
       ? localStream
@@ -707,6 +815,10 @@ function renderVideoGrid(playerEntries) {
       if (isNightPhase) {
         if (amIStoryteller) {
           if (!isThisPlayerAwake) {
+            tile.classList.add("is-night-dimmed");
+          }
+        } else if (awakeRole === "Verliebte" && amILover) {
+          if (!isThisLover) {
             tile.classList.add("is-night-dimmed");
           }
         } else if (isMyRoleAwake) {
@@ -784,6 +896,8 @@ function subscribeToRoom(roomId) {
 
       const me = playersObj[clientId];
       const amIStoryteller = me?.role === "storyteller";
+      const loverIds = getLoverIds(data);
+      const amILover = loverIds.includes(clientId);
 
       storytellerToolbar.hidden = !amIStoryteller;
       if (!amIStoryteller) {
@@ -814,8 +928,16 @@ function subscribeToRoom(roomId) {
           gameStatusBanner.textContent = data.awakeRole
             ? `Nachtphase: ${data.awakeRole} ist gerade wach.`
             : "Nachtphase.";
+        } else if (data.awakeRole === "Verliebte" && amILover) {
+          gameStatusBanner.textContent =
+            "Nachtphase: Du bist wach – du siehst nun, wer die Verliebten sind!";
         } else if (me?.gameRole && data.awakeRole === me.gameRole) {
-          gameStatusBanner.textContent = `Nachtphase: Deine Rolle (${me.gameRole}) ist wach.`;
+          if (me.gameRole === "Amor" && !data.loversLocked) {
+            gameStatusBanner.textContent =
+              "Nachtphase: Du bist Amor – gib bis zu 2 Spielern mit ♥ ein Herz.";
+          } else {
+            gameStatusBanner.textContent = `Nachtphase: Deine Rolle (${me.gameRole}) ist wach.`;
+          }
         } else {
           gameStatusBanner.textContent = "Nachtphase: Du schläfst.";
         }
@@ -944,11 +1066,19 @@ revealVotesBtn?.addEventListener("click", async () => {
 togglePhaseBtn?.addEventListener("click", async () => {
   if (!currentRoomId || !latestRoomData) return;
 
-  const nextPhase = latestRoomData.phase === "night" ? "day" : "night";
-  await update(ref(db, `rooms/${currentRoomId}`), {
+  const wasNight = latestRoomData.phase === "night";
+  const nextPhase = wasNight ? "day" : "night";
+  const updates = {
     phase: nextPhase,
     awakeRole: null
-  });
+  };
+
+  // Nach Ende der Nacht dürfen Herzen von Spielern nicht mehr geändert/entfernt werden
+  if (wasNight && getLoverIds(latestRoomData).length > 0) {
+    updates.loversLocked = true;
+  }
+
+  await update(ref(db, `rooms/${currentRoomId}`), updates);
 });
 
 // Event: Rollen-Auswahlfenster öffnen / schließen
@@ -999,7 +1129,10 @@ dealRolesStartBtn.addEventListener("click", async () => {
   const updates = {
     [`rooms/${currentRoomId}/roundStarted`]: true,
     [`rooms/${currentRoomId}/awakeRole`]: null,
-    [`rooms/${currentRoomId}/votesRevealed`]: false
+    [`rooms/${currentRoomId}/votesRevealed`]: false,
+    [`rooms/${currentRoomId}/lovers`]: null,
+    [`rooms/${currentRoomId}/loversLocked`]: false,
+    [`rooms/${currentRoomId}/loversRevealed`]: false
   };
 
   activePlayers.forEach(([playerId], index) => {
@@ -1011,7 +1144,7 @@ dealRolesStartBtn.addEventListener("click", async () => {
   await update(ref(db), updates);
 });
 
-// Event: Spielleiter beendet die Runde und entfernt alle vergebenen Rollen & Votes
+// Event: Spielleiter beendet die Runde und entfernt alle vergebenen Rollen, Votes & Herzen
 endRoundBtn.addEventListener("click", async () => {
   if (!currentRoomId || !latestRoomData) return;
 
@@ -1020,7 +1153,10 @@ endRoundBtn.addEventListener("click", async () => {
     [`rooms/${currentRoomId}/roundStarted`]: false,
     [`rooms/${currentRoomId}/phase`]: "day",
     [`rooms/${currentRoomId}/awakeRole`]: null,
-    [`rooms/${currentRoomId}/votesRevealed`]: false
+    [`rooms/${currentRoomId}/votesRevealed`]: false,
+    [`rooms/${currentRoomId}/lovers`]: null,
+    [`rooms/${currentRoomId}/loversLocked`]: false,
+    [`rooms/${currentRoomId}/loversRevealed`]: false
   };
 
   Object.keys(playersObj).forEach((playerId) => {
@@ -1074,6 +1210,9 @@ createRoomBtn.addEventListener("click", async () => {
       phase: "day",
       awakeRole: null,
       votesRevealed: false,
+      lovers: null,
+      loversLocked: false,
+      loversRevealed: false,
       createdAt: Date.now()
     });
 
