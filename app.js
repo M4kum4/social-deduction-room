@@ -493,8 +493,6 @@ function syncRightColumn(playerEntries, amIStoryteller, isNightPhase) {
       const updates = {
         awakeRole: nextAwakeRole
       };
-      // Sobald der Spielleiter die Verliebten in der Nacht weckt,
-      // dürfen die Verliebten ihr Herz durchgehend beieinander sehen
       if (roleName === "Verliebte" && nextAwakeRole === "Verliebte") {
         updates.loversRevealed = true;
       }
@@ -543,6 +541,7 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
   loveHeartBtn.setAttribute("aria-label", `${player.name} ein Herz geben`);
   loveHeartBtn.textContent = "♥";
   loveHeartBtn.hidden = true;
+  loveHeartBtn.style.display = "none";
 
   loveHeartBtn.addEventListener("click", async () => {
     if (!currentRoomId || !latestRoomData) return;
@@ -555,7 +554,6 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
       latestRoomData.awakeRole === "Amor";
     const isLocked = Boolean(latestRoomData.loversLocked) || !isNight;
 
-    // Nur Amor darf in seiner wachen Nacht die Verliebten wählen
     if (!isAmorSelfAndAwake || isLocked) return;
 
     const targetPlayer = latestRoomData.players?.[id];
@@ -686,8 +684,7 @@ function renderVideoGrid(playerEntries) {
   const amIAmor = !amIStoryteller && me?.gameRole === "Amor";
   const amILover = loverIds.includes(clientId);
 
-  // Amor-Button darf AUSSCHLIESSLICH der Amor selbst sehen,
-  // und NUR dann, wenn er in der Nacht wach ist und die Wahl noch nicht gesperrt ist.
+  // Streng: Nur der Amor selbst sieht den Herz-Button, und nur wenn er nachts wach ist
   const canShowAmorHeartButton =
     amIAmor &&
     isNightPhase &&
@@ -740,9 +737,6 @@ function renderVideoGrid(playerEntries) {
       (isSelf ? " is-local" : "") +
       (isStoryteller ? " is-storyteller is-storyteller-tile" : "");
 
-    // Linke Spalte:
-    // - Vote-Haken (✓) für aktive Spieler an den Spieler-Kacheln
-    // - Herz-Button (♥) NUR für Amor selbst, und NUR in der Nacht, in der Amor wach ist (inkl. eigener Kachel)
     const canShowVoteBtn = !isStoryteller && amIActivePlayer;
     const canShowHeartBtn = !isStoryteller && canShowAmorHeartButton;
 
@@ -762,11 +756,13 @@ function renderVideoGrid(playerEntries) {
     if (canShowHeartBtn) {
       const isLoved = loverIds.includes(id);
       loveHeartBtn.hidden = false;
+      loveHeartBtn.style.display = "";
       loveHeartBtn.classList.toggle("is-loved", isLoved);
       loveHeartBtn.setAttribute("aria-pressed", String(isLoved));
       loveHeartBtn.disabled = !isLoved && loverIds.length >= 2;
     } else {
       loveHeartBtn.hidden = true;
+      loveHeartBtn.style.display = "none";
       loveHeartBtn.classList.remove("is-loved");
       loveHeartBtn.setAttribute("aria-pressed", "false");
       loveHeartBtn.disabled = false;
@@ -774,10 +770,6 @@ function renderVideoGrid(playerEntries) {
 
     voteColumn.hidden = !(canShowVoteBtn || canShowHeartBtn);
 
-    // Rotes Herz in der Kamera der Verliebten:
-    // - Spielleiter und Amor sehen das Herz bei den Verliebten
-    // - Verliebte sehen das Herz durchgehend beieinander, sobald der Spielleiter sie in der Nacht geweckt hat
-    // - Alle anderen Spieler sehen das Herz nicht
     const canSeeThisHeart = Boolean(
       isThisLover &&
         (amIStoryteller || amIAmor || (amILover && areLoversRevealedToLovers))
@@ -802,7 +794,6 @@ function renderVideoGrid(playerEntries) {
       videoEl.srcObject = null;
     }
 
-    // Anzeige des gewählten Spielers in der Facecam der wählenden Person
     const votedTargetId = !isStoryteller ? player.votedFor : null;
     const votedTarget = votedTargetId ? playersObj[votedTargetId] : null;
     const canSeeNightAwakeVote = isNightPhase && isMyRoleAwake && isThisPlayerAwake;
@@ -822,7 +813,6 @@ function renderVideoGrid(playerEntries) {
     roleSpan.className = "role-pill " + (isStoryteller ? "role-storyteller" : "role-player");
     roleSpan.textContent = isStoryteller ? "Spielleiter / Erzähler" : "Spieler";
 
-    // Nacht-Verhalten
     tile.classList.remove("is-night-black", "is-night-dimmed");
     if (!isStoryteller) {
       nightCover.textContent = isSelf ? "Du schläfst" : "Schläft";
@@ -847,7 +837,6 @@ function renderVideoGrid(playerEntries) {
       nightCover.textContent = "";
     }
 
-    // Sichtbarkeit der geheimen Spielrolle unter der Kamera
     const canSeeGameRole = Boolean(!isStoryteller && player.gameRole && (amIStoryteller || isSelf));
     tile.dataset.gameRole = player.gameRole || "";
     tile.dataset.canSeeRole = String(canSeeGameRole);
@@ -1087,7 +1076,6 @@ togglePhaseBtn?.addEventListener("click", async () => {
     awakeRole: null
   };
 
-  // Nach Ende der Nacht dürfen Herzen nicht mehr geändert/entfernt werden
   if (wasNight && getLoverIds(latestRoomData).length > 0) {
     updates.loversLocked = true;
   }
