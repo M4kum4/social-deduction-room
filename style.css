@@ -737,4 +737,35 @@ input[type="number"]:focus {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
+/* Vote-Übersicht für den Spielleiter rechts unter dem Nacht-Panel */
+.vote-tally-panel {
+  margin-top: 14px;
+  padding: 14px;
+  background: #1b2030;
+  border: 1px solid #2d354d;
+  border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
 
+.vote-tally-title {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #e5e7eb;
+}
+
+.vote-tally-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vote-tally-item {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #131826;
+  border: 1px solid #2a334d;
+  color: #f3f4f6;
+  font-size: 0.92rem;
+  font-weight: 600;
+}

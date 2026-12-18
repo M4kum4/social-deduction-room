@@ -140,6 +140,10 @@ const openRoleInfoIds = new Set();
 // Bestehende Video-Kacheln pro Spieler-ID merken, damit Transitions sauber laufen
 const tileElementsById = new Map();
 
+// Dynamisches Vote-Übersichts-Panel unter dem Nacht-Panel
+let voteTallyPanelEl = null;
+let voteTallyListEl = null;
+
 function formatGameName(gameKey) {
   if (gameKey === "botc") return "Blood on the Clocktower";
   return "Werwolf";
@@ -155,6 +159,78 @@ function getLoverIds(roomData = latestRoomData) {
     return Object.keys(raw).filter((k) => Boolean(raw[k]));
   }
   return [];
+}
+
+function ensureVoteTallyPanel() {
+  if (voteTallyPanelEl && voteTallyListEl) return;
+  if (!nightOrderPanel?.parentElement) return;
+
+  voteTallyPanelEl = document.createElement("aside");
+  voteTallyPanelEl.id = "vote-tally-panel";
+  voteTallyPanelEl.className = "vote-tally-panel";
+  voteTallyPanelEl.hidden = true;
+
+  const titleEl = document.createElement("h3");
+  titleEl.className = "vote-tally-title";
+  titleEl.textContent = "Votes";
+
+  voteTallyListEl = document.createElement("div");
+  voteTallyListEl.className = "vote-tally-list";
+
+  voteTallyPanelEl.appendChild(titleEl);
+  voteTallyPanelEl.appendChild(voteTallyListEl);
+
+  nightOrderPanel.insertAdjacentElement("afterend", voteTallyPanelEl);
+}
+
+function syncVoteTallyPanel(playerEntries, amIStoryteller) {
+  ensureVoteTallyPanel();
+  if (!voteTallyPanelEl || !voteTallyListEl) return;
+
+  if (!amIStoryteller) {
+    voteTallyPanelEl.hidden = true;
+    voteTallyListEl.innerHTML = "";
+    appContainer?.classList.remove("has-vote-tally");
+    return;
+  }
+
+  const playersById = new Map(playerEntries);
+  const voteCounts = new Map();
+
+  playerEntries.forEach(([, player]) => {
+    if (player.role === "storyteller") return;
+    const targetId = player.votedFor;
+    if (!targetId) return;
+    const targetPlayer = playersById.get(targetId);
+    if (!targetPlayer || targetPlayer.role === "storyteller") return;
+    voteCounts.set(targetId, (voteCounts.get(targetId) || 0) + 1);
+  });
+
+  const sortedVotes = Array.from(voteCounts.entries())
+    .map(([targetId, count]) => ({
+      id: targetId,
+      name: playersById.get(targetId)?.name || targetId,
+      count
+    }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "de"));
+
+  if (sortedVotes.length === 0) {
+    voteTallyPanelEl.hidden = true;
+    voteTallyListEl.innerHTML = "";
+    appContainer?.classList.remove("has-vote-tally");
+    return;
+  }
+
+  appContainer?.classList.add("has-vote-tally");
+  voteTallyPanelEl.hidden = false;
+  voteTallyListEl.innerHTML = "";
+
+  sortedVotes.forEach(({ name, count }) => {
+    const row = document.createElement("div");
+    row.className = "vote-tally-item";
+    row.textContent = `${count} : ${name}`;
+    voteTallyListEl.appendChild(row);
+  });
 }
 
 function generateRoomCode(length = 4) {
@@ -684,7 +760,6 @@ function renderVideoGrid(playerEntries) {
   const amIAmor = !amIStoryteller && me?.gameRole === "Amor";
   const amILover = loverIds.includes(clientId);
 
-  // Streng: Nur der Amor selbst sieht den Herz-Button, und nur wenn er nachts wach ist
   const canShowAmorHeartButton =
     amIAmor &&
     isNightPhase &&
@@ -968,11 +1043,13 @@ function subscribeToRoom(roomId) {
       }
       syncPeerConnections(playerEntries);
       syncRightColumn(playerEntries, amIStoryteller, isNightPhase);
+      syncVoteTallyPanel(playerEntries, amIStoryteller);
       renderVideoGrid(playerEntries);
       return;
     }
 
     syncRightColumn([], false, false);
+    syncVoteTallyPanel([], false);
     if (liveJoinBox) {
       liveJoinBox.hidden = true;
     }
