@@ -796,3 +796,92 @@ input[type="number"]:focus {
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* Tränke unten rechts in der Kamera der Hexe (auch über der Nachtblende sichtbar) */
+.witch-potions-overlay {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.witch-potions-overlay[hidden] {
+  display: none !important;
+}
+
+.witch-potion-img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 3px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
+.witch-potion-img[hidden] {
+  display: none !important;
+}
+
+/* Totenkopf auf der Kamera des von den Werwölfen markierten Opfers */
+.wolf-target-skull {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 13;
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.85));
+}
+
+.wolf-target-skull[hidden] {
+  display: none !important;
+}
+
+/* Spielleiter-Steuerung für Hexe & Werwolf-Opfer im Nacht-Panel */
+.witch-controls-box {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #2d354d;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.witch-controls-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.witch-toggle-btn {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #374151;
+  background: #1b2030;
+  color: #f3f4f6;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.witch-toggle-btn.is-used {
+  background: #3f1d2e;
+  border-color: #f43f5e;
+  color: #fecdd3;
+}
+
+.video-tile.is-wolf-pickable {
+  outline: 2px dashed #ef4444;
+  cursor: pointer;
+}
