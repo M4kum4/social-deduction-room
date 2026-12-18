@@ -165,6 +165,16 @@ function ensureVoteTallyPanel() {
   if (voteTallyPanelEl && voteTallyListEl) return;
   if (!nightOrderPanel?.parentElement) return;
 
+  const parent = nightOrderPanel.parentElement;
+  let stack = parent.querySelector(":scope > .right-sidebar-stack");
+
+  if (!stack) {
+    stack = document.createElement("div");
+    stack.className = "right-sidebar-stack";
+    parent.insertBefore(stack, nightOrderPanel);
+    stack.appendChild(nightOrderPanel);
+  }
+
   voteTallyPanelEl = document.createElement("aside");
   voteTallyPanelEl.id = "vote-tally-panel";
   voteTallyPanelEl.className = "vote-tally-panel";
@@ -180,7 +190,7 @@ function ensureVoteTallyPanel() {
   voteTallyPanelEl.appendChild(titleEl);
   voteTallyPanelEl.appendChild(voteTallyListEl);
 
-  nightOrderPanel.insertAdjacentElement("afterend", voteTallyPanelEl);
+  stack.appendChild(voteTallyPanelEl);
 }
 
 function syncVoteTallyPanel(playerEntries, amIStoryteller) {

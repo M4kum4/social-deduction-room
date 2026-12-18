@@ -19,6 +19,7 @@ body {
   margin: 0 auto;
   padding: 16px 12px;
 }
+
 /* =========================================
    SPIELLEITER OBEN MITTIG, SPIELER DARUNTER (MAX. 4 / ZEILE)
    ========================================= */
@@ -329,6 +330,23 @@ input[type="number"]:focus {
   min-width: 0;
 }
 
+/* Rechter Stapel: Nacht-/Tag-Panel und Vote-Übersicht untereinander */
+.right-sidebar-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  width: 260px;
+  flex: 0 0 260px;
+}
+
+.right-sidebar-stack > #night-order-panel,
+.right-sidebar-stack > .vote-tally-panel {
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
 .night-order-panel {
   width: 260px;
   flex: 0 0 260px;
@@ -617,6 +635,7 @@ input[type="number"]:focus {
     flex-direction: column;
   }
 
+  .right-sidebar-stack,
   .night-order-panel {
     width: 100%;
     flex: 1 1 auto;
@@ -699,6 +718,10 @@ input[type="number"]:focus {
   transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
 }
 
+.love-heart-btn[hidden] {
+  display: none !important;
+}
+
 .love-heart-btn:hover:not(:disabled) {
   border-color: #ec4899;
   background: #2b1826;
@@ -737,14 +760,17 @@ input[type="number"]:focus {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
-/* Vote-Übersicht für den Spielleiter rechts unter dem Nacht-Panel */
+/* Vote-Übersicht für den Spielleiter direkt unter dem Nacht-Panel */
 .vote-tally-panel {
-  margin-top: 14px;
   padding: 14px;
   background: #1b2030;
   border: 1px solid #2d354d;
   border-radius: 14px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.vote-tally-panel[hidden] {
+  display: none !important;
 }
 
 .vote-tally-title {
@@ -768,4 +794,5 @@ input[type="number"]:focus {
   color: #f3f4f6;
   font-size: 0.92rem;
   font-weight: 600;
+  white-space: nowrap;
 }
