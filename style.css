@@ -886,25 +886,32 @@ input[type="number"]:focus {
   cursor: pointer;
 }
 
-/* Grab-Button für den Spielleiter am Tag */
+/* Grab-Button für den Spielleiter am Tag (mit Bild Grabstein_button.png) */
 .kill-grave-btn {
   width: 34px;
   height: 34px;
   margin-top: 6px;
+  padding: 3px;
   border-radius: 8px;
   border: 2px solid #6b7280;
   background: #181d2b;
-  color: #f3f4f6;
-  font-size: 1rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
 }
 
 .kill-grave-btn[hidden] {
   display: none !important;
+}
+
+.kill-grave-btn-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
 }
 
 .kill-grave-btn:hover:not(:disabled) {
@@ -916,15 +923,25 @@ input[type="number"]:focus {
   transform: scale(0.95);
 }
 
+.kill-grave-btn.is-selected {
+  background: #7f1d1d;
+  border-color: #f87171;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.65);
+}
+
 .kill-grave-btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 
-/* Toter Spieler: Schwarzweiß + Blutverlauf von oben nach unten */
+/* Synchroner Übergang (2.2s): Schwarz/Weiß & Blutverlauf von oben nach unten */
+#game-view .video-tile video {
+  transition: filter 2.2s ease-in-out;
+}
+
 #game-view .video-tile.is-dead video {
   filter: grayscale(100%) contrast(1.12) brightness(0.72);
-  transition: filter 1.2s ease-in-out;
+  transition: filter 2.2s ease-in-out;
 }
 
 .death-blood-overlay {
@@ -949,7 +966,7 @@ input[type="number"]:focus {
   display: block;
   transform: translateY(-105%);
   opacity: 0;
-  transition: transform 1.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease;
+  transition: transform 2.2s ease-in-out, opacity 2.2s ease-in-out;
   filter: drop-shadow(0 6px 14px rgba(127, 29, 29, 0.75));
 }
 
@@ -958,44 +975,48 @@ input[type="number"]:focus {
   opacity: 0.96;
 }
 
-/* Bestätigungsfenster zum Töten eines Spielers */
-.confirm-kill-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(5, 7, 12, 0.76);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  z-index: 200;
+/* Kleines Grab-Bild unten rechts in der Kamera toter Spieler */
+.death-grave-corner {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 15;
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 2.2s ease-in-out, transform 2.2s ease-in-out;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
 }
 
-.confirm-kill-backdrop[hidden] {
+.death-grave-corner[hidden] {
   display: none !important;
 }
 
-.confirm-kill-modal {
-  width: 100%;
-  max-width: 380px;
+#game-view .video-tile.is-dead .death-grave-corner {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Fester Bestätigungs-Button links auf dem Bildschirm für den Spielleiter */
+.confirm-deaths-bar {
+  position: fixed;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 180;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
   background: #1b2030;
   border: 2px solid #dc2626;
-  border-radius: 14px;
-  padding: 20px;
-  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.7);
+  border-radius: 12px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
 }
 
-.confirm-kill-modal h3 {
-  margin: 0 0 8px;
-}
-
-.confirm-kill-modal p {
-  margin: 0 0 18px;
-  color: #d1d5db;
-  font-size: 0.94rem;
-}
-
-.confirm-kill-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
+.confirm-deaths-bar[hidden] {
+  display: none !important;
 }

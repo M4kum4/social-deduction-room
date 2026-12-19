@@ -28,7 +28,9 @@ const WITCH_ASSETS = {
   heal: "./Heilung.png",
   poison: "./GIft.png",
   skull: "./Skull.png",
-  blood: "./Blut.png"
+  blood: "./Blut.png",
+  graveButton: "./Grabstein_button.png",
+  graveCorner: "./Grab_bild.png"
 };
 
 // Reihenfolge der Rollen von oben nach unten, in der sie nachts aufwachen
@@ -145,6 +147,9 @@ const remoteStreams = new Map();
 let selectedRolePool = null;
 const openRoleInfoIds = new Set();
 
+// Mehrfachauswahl zum Töten durch den Spielleiter (am Tag)
+const selectedKillIds = new Set();
+
 // Bestehende Video-Kacheln pro Spieler-ID merken, damit Transitions sauber laufen
 const tileElementsById = new Map();
 
@@ -158,70 +163,43 @@ let healPotionToggleBtn = null;
 let poisonPotionToggleBtn = null;
 let clearWolfTargetBtn = null;
 
-// Bestätigungsfenster zum Töten eines Spielers
-let killModalBackdropEl = null;
-let killModalTextEl = null;
-let killModalConfirmBtn = null;
-let pendingKillPlayerId = null;
+// Fester Bestätigungs-Button links auf dem Bildschirm
+let confirmDeathsBarEl = null;
+let confirmDeathsBtnEl = null;
 
-function ensureKillConfirmModal() {
-  if (killModalBackdropEl) return;
+function ensureConfirmDeathsBar() {
+  if (confirmDeathsBarEl) return;
 
-  killModalBackdropEl = document.createElement("div");
-  killModalBackdropEl.className = "confirm-kill-backdrop";
-  killModalBackdropEl.hidden = true;
+  confirmDeathsBarEl = document.createElement("div");
+  confirmDeathsBarEl.className = "confirm-deaths-bar";
+  confirmDeathsBarEl.hidden = true;
 
-  const modal = document.createElement("div");
-  modal.className = "confirm-kill-modal";
+  confirmDeathsBtnEl = document.createElement("button");
+  confirmDeathsBtnEl.type = "button";
+  confirmDeathsBtnEl.className = "btn btn-danger btn-small";
+  confirmDeathsBtnEl.textContent = "Tod der Spieler bestätigen";
 
-  const title = document.createElement("h3");
-  title.textContent = "Spieler töten?";
+  confirmDeathsBtnEl.addEventListener("click", async () => {
+    if (!currentRoomId || !latestRoomData || selectedKillIds.size === 0) return;
 
-  killModalTextEl = document.createElement("p");
-
-  const actions = document.createElement("div");
-  actions.className = "confirm-kill-actions";
-
-  const cancelBtn = document.createElement("button");
-  cancelBtn.type = "button";
-  cancelBtn.className = "btn btn-secondary btn-small";
-  cancelBtn.textContent = "Abbrechen";
-  cancelBtn.addEventListener("click", () => {
-    pendingKillPlayerId = null;
-    killModalBackdropEl.hidden = true;
-  });
-
-  killModalConfirmBtn = document.createElement("button");
-  killModalConfirmBtn.type = "button";
-  killModalConfirmBtn.className = "btn btn-danger btn-small";
-  killModalConfirmBtn.textContent = "Spieler töten";
-  killModalConfirmBtn.addEventListener("click", async () => {
-    if (!currentRoomId || !pendingKillPlayerId) return;
-    const targetId = pendingKillPlayerId;
-    pendingKillPlayerId = null;
-    killModalBackdropEl.hidden = true;
-
-    await update(ref(db, `rooms/${currentRoomId}/players/${targetId}`), {
-      isDead: true
+    const updates = {};
+    selectedKillIds.forEach((targetId) => {
+      updates[`rooms/${currentRoomId}/players/${targetId}/isDead`] = true;
     });
+
+    selectedKillIds.clear();
+    syncConfirmDeathsBar(false);
+    await update(ref(db), updates);
   });
 
-  actions.appendChild(cancelBtn);
-  actions.appendChild(killModalConfirmBtn);
-
-  modal.appendChild(title);
-  modal.appendChild(killModalTextEl);
-  modal.appendChild(actions);
-
-  killModalBackdropEl.appendChild(modal);
-  document.body.appendChild(killModalBackdropEl);
+  confirmDeathsBarEl.appendChild(confirmDeathsBtnEl);
+  document.body.appendChild(confirmDeathsBarEl);
 }
 
-function openKillConfirmModal(playerId, playerName) {
-  ensureKillConfirmModal();
-  pendingKillPlayerId = playerId;
-  killModalTextEl.textContent = `Möchtest du ${playerName} wirklich ausscheiden lassen?`;
-  killModalBackdropEl.hidden = false;
+function syncConfirmDeathsBar(canShow) {
+  ensureConfirmDeathsBar();
+  if (!confirmDeathsBarEl) return;
+  confirmDeathsBarEl.hidden = !(canShow && selectedKillIds.size > 0);
 }
 
 function formatGameName(gameKey) {
@@ -761,7 +739,6 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
     (isSelf ? " is-local" : "") +
     (isStoryteller ? " is-storyteller is-storyteller-tile" : "");
 
-  // Linke Spalte neben der Kamera für Vote-, Amor-Herz- und Spielleiter-Grab-Button
   const voteColumn = document.createElement("div");
   voteColumn.className = "vote-column";
   voteColumn.hidden = true;
@@ -829,26 +806,45 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
   const killGraveBtn = document.createElement("button");
   killGraveBtn.type = "button";
   killGraveBtn.className = "kill-grave-btn";
-  killGraveBtn.setAttribute("aria-label", `${player.name} töten`);
-  killGraveBtn.title = "Spieler töten";
-  killGraveBtn.textContent = "🪦";
+  killGraveBtn.setAttribute("aria-label", `${player.name} zum Töten auswählen`);
+  killGraveBtn.title = "Spieler zum Töten auswählen";
   killGraveBtn.hidden = true;
+
+  const killGraveImg = document.createElement("img");
+  killGraveImg.className = "kill-grave-btn-img";
+  killGraveImg.src = WITCH_ASSETS.graveButton;
+  killGraveImg.alt = "Grabstein";
+  killGraveBtn.appendChild(killGraveImg);
 
   killGraveBtn.addEventListener("click", () => {
     if (!currentRoomId || !latestRoomData) return;
     const me = latestRoomData.players?.[clientId];
     const isDay = latestRoomData.phase !== "night";
-    if (me?.role !== "storyteller" || !isDay || isStoryteller) return;
+    const roundStarted = Boolean(latestRoomData.roundStarted);
+    const targetPlayer = latestRoomData.players?.[id];
+    if (
+      me?.role !== "storyteller" ||
+      !isDay ||
+      !roundStarted ||
+      isStoryteller ||
+      targetPlayer?.isDead
+    ) {
+      return;
+    }
 
-    const targetName = latestRoomData.players?.[id]?.name || player.name;
-    openKillConfirmModal(id, targetName);
+    if (selectedKillIds.has(id)) {
+      selectedKillIds.delete(id);
+    } else {
+      selectedKillIds.add(id);
+    }
+
+    renderVideoGrid(Object.entries(latestRoomData?.players || {}));
   });
 
   voteColumn.appendChild(voteCheckBtn);
   voteColumn.appendChild(loveHeartBtn);
   voteColumn.appendChild(killGraveBtn);
 
-  // Rechter Bereich mit Kamera, Vote-Badge, Herz-Badge, Hexen-Tränken, Totenkopf, Blut, Namensleiste & Rollen-Info
   const mediaColumn = document.createElement("div");
   mediaColumn.className = "tile-media-column";
 
@@ -902,6 +898,12 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
   deathBloodImg.alt = "Blutverlauf";
 
   deathBloodOverlay.appendChild(deathBloodImg);
+
+  const deathGraveCornerImg = document.createElement("img");
+  deathGraveCornerImg.className = "death-grave-corner";
+  deathGraveCornerImg.src = WITCH_ASSETS.graveCorner;
+  deathGraveCornerImg.alt = "Grab";
+  deathGraveCornerImg.hidden = true;
 
   const labelRow = document.createElement("div");
   labelRow.className = "video-label";
@@ -964,6 +966,7 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
   mediaColumn.appendChild(witchPotionsOverlay);
   mediaColumn.appendChild(wolfSkullImg);
   mediaColumn.appendChild(deathBloodOverlay);
+  mediaColumn.appendChild(deathGraveCornerImg);
   mediaColumn.appendChild(labelRow);
   mediaColumn.appendChild(roleBtn);
   mediaColumn.appendChild(infoPanel);
@@ -986,6 +989,7 @@ function createPlayerTile(id, player, isSelf, isStoryteller) {
     poisonPotionImg,
     wolfSkullImg,
     deathBloodOverlay,
+    deathGraveCornerImg,
     nameStrong,
     roleSpan,
     roleBtn,
@@ -1026,6 +1030,12 @@ function renderVideoGrid(playerEntries) {
     isNightPhase &&
     awakeRole === "Amor" &&
     !areLoversLocked;
+
+  const canShowGraveControls = amIStoryteller && !isNightPhase && roundStarted;
+  if (!canShowGraveControls) {
+    selectedKillIds.clear();
+  }
+  syncConfirmDeathsBar(canShowGraveControls);
 
   const activeIds = new Set(playerEntries.map(([id]) => id));
 
@@ -1070,6 +1080,7 @@ function renderVideoGrid(playerEntries) {
       poisonPotionImg,
       wolfSkullImg,
       deathBloodOverlay,
+      deathGraveCornerImg,
       nameStrong,
       roleSpan,
       roleBtn,
@@ -1091,7 +1102,7 @@ function renderVideoGrid(playerEntries) {
 
     const canShowVoteBtn = !isStoryteller && amIActivePlayer;
     const canShowHeartBtn = !isStoryteller && canShowAmorHeartButton;
-    const canShowGraveBtn = !isStoryteller && amIStoryteller && !isNightPhase && roundStarted;
+    const canShowGraveBtn = !isStoryteller && canShowGraveControls;
 
     if (canShowVoteBtn) {
       const isChecked = me?.votedFor === id;
@@ -1122,26 +1133,29 @@ function renderVideoGrid(playerEntries) {
     }
 
     if (canShowGraveBtn) {
+      const isSelectedForKill = selectedKillIds.has(id);
       killGraveBtn.hidden = false;
       killGraveBtn.disabled = isDead;
+      killGraveBtn.classList.toggle("is-selected", isSelectedForKill);
+      killGraveBtn.setAttribute("aria-pressed", String(isSelectedForKill));
     } else {
       killGraveBtn.hidden = true;
       killGraveBtn.disabled = false;
+      killGraveBtn.classList.remove("is-selected");
+      killGraveBtn.setAttribute("aria-pressed", "false");
     }
 
     voteColumn.hidden = !(canShowVoteBtn || canShowHeartBtn || canShowGraveBtn);
 
-    // Blutverlauf auf der Kamera des toten Spielers
     deathBloodOverlay.hidden = !isDead;
+    deathGraveCornerImg.hidden = !isDead;
 
-    // Herz-Badge für Verliebte
     const canSeeThisHeart = Boolean(
       isThisLover &&
         (amIStoryteller || amIAmor || (amILover && areLoversRevealedToLovers))
     );
     loverBadge.hidden = !canSeeThisHeart;
 
-    // Tränke unten rechts auf der Kamera der Hexe
     const canSeeWitchPotions = Boolean(
       isThisWitch &&
         roundStarted &&
@@ -1153,7 +1167,6 @@ function renderVideoGrid(playerEntries) {
       poisonPotionImg.hidden = poisonUsed;
     }
 
-    // Totenkopf auf dem Werwolf-Opfer
     const isWolfTarget = Boolean(wolfTargetId && wolfTargetId === id);
     const canSeeSkull = Boolean(
       isWolfTarget &&
@@ -1368,6 +1381,8 @@ function subscribeToRoom(roomId) {
       return;
     }
 
+    selectedKillIds.clear();
+    syncConfirmDeathsBar(false);
     syncRightColumn([], false, false);
     syncWitchControls([], false, false);
     syncVoteTallyPanel([], false);
@@ -1467,6 +1482,9 @@ revealVotesBtn?.addEventListener("click", async () => {
 togglePhaseBtn?.addEventListener("click", async () => {
   if (!currentRoomId || !latestRoomData) return;
 
+  selectedKillIds.clear();
+  syncConfirmDeathsBar(false);
+
   const wasNight = latestRoomData.phase === "night";
   const nextPhase = wasNight ? "day" : "night";
   const updates = {
@@ -1526,6 +1544,9 @@ dealRolesStartBtn.addEventListener("click", async () => {
     return;
   }
 
+  selectedKillIds.clear();
+  syncConfirmDeathsBar(false);
+
   const shuffledRoles = shuffleArray(selectedRolePool);
   const updates = {
     [`rooms/${currentRoomId}/roundStarted`]: true,
@@ -1552,6 +1573,9 @@ dealRolesStartBtn.addEventListener("click", async () => {
 // Event: Spielleiter beendet die Runde und entfernt alle vergebenen Rollen, Votes, Herzen, Tode & Hexen-Status
 endRoundBtn.addEventListener("click", async () => {
   if (!currentRoomId || !latestRoomData) return;
+
+  selectedKillIds.clear();
+  syncConfirmDeathsBar(false);
 
   const playersObj = latestRoomData.players || {};
   const updates = {
