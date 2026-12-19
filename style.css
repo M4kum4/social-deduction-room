@@ -934,22 +934,48 @@ input[type="number"]:focus {
   cursor: not-allowed;
 }
 
-/* Synchroner Übergang (2.2s): Schwarz/Weiß & Blutverlauf von oben nach unten */
-#game-view .video-tile video {
-  transition: filter 2.2s ease-in-out;
+/* Kamera-Rahmen für sauberes Clipping von Blut, Schwarz/Weiß und Grabstein */
+.cam-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #090b10;
 }
 
-#game-view .video-tile.is-dead video {
-  filter: grayscale(100%) contrast(1.12) brightness(0.72);
-  transition: filter 2.2s ease-in-out;
+.cam-frame > video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
+/* Synchroner Übergang (2.2s): Graustufen-Schicht + Blut von oben nach unten */
+.death-grayscale-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  background: rgba(15, 18, 26, 0.72);
+  backdrop-filter: grayscale(100%) contrast(1.1);
+  -webkit-backdrop-filter: grayscale(100%) contrast(1.1);
+  transform: translateY(-100%);
+  transition: transform 2.2s ease-in-out;
+}
+
+.death-grayscale-overlay[hidden] {
+  display: none !important;
+}
+
+#game-view .video-tile.is-dead .death-grayscale-overlay {
+  transform: translateY(0);
+}
+
+/* Blutverlauf: dauerhaft deckend, fährt von außerhalb oben auf die Kamera */
 .death-blood-overlay {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  aspect-ratio: 16 / 9;
+  inset: 0;
   border-radius: 8px;
   overflow: hidden;
   pointer-events: none;
@@ -964,30 +990,28 @@ input[type="number"]:focus {
   width: 100%;
   height: auto;
   display: block;
-  transform: translateY(-105%);
-  opacity: 0;
-  transition: transform 2.2s ease-in-out, opacity 2.2s ease-in-out;
+  opacity: 1;
+  transform: translateY(-120%);
+  transition: transform 2.2s ease-in-out;
   filter: drop-shadow(0 6px 14px rgba(127, 29, 29, 0.75));
 }
 
 #game-view .video-tile.is-dead .death-blood-img {
   transform: translateY(0);
-  opacity: 0.96;
 }
 
-/* Kleines Grab-Bild unten rechts in der Kamera toter Spieler */
+/* Kleines Grab-Bild unten rechts INNERHALB der Kamera */
 .death-grave-corner {
   position: absolute;
   right: 8px;
   bottom: 8px;
   z-index: 15;
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   object-fit: contain;
   pointer-events: none;
   opacity: 0;
-  transform: scale(0.92);
-  transition: opacity 2.2s ease-in-out, transform 2.2s ease-in-out;
+  transition: opacity 2.2s ease-in-out;
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
 }
 
@@ -997,26 +1021,4 @@ input[type="number"]:focus {
 
 #game-view .video-tile.is-dead .death-grave-corner {
   opacity: 1;
-  transform: scale(1);
-}
-
-/* Fester Bestätigungs-Button links auf dem Bildschirm für den Spielleiter */
-.confirm-deaths-bar {
-  position: fixed;
-  left: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 180;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  background: #1b2030;
-  border: 2px solid #dc2626;
-  border-radius: 12px;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
-}
-
-.confirm-deaths-bar[hidden] {
-  display: none !important;
 }
