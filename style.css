@@ -885,3 +885,117 @@ input[type="number"]:focus {
   outline: 2px dashed #ef4444;
   cursor: pointer;
 }
+
+/* Grab-Button für den Spielleiter am Tag */
+.kill-grave-btn {
+  width: 34px;
+  height: 34px;
+  margin-top: 6px;
+  border-radius: 8px;
+  border: 2px solid #6b7280;
+  background: #181d2b;
+  color: #f3f4f6;
+  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+
+.kill-grave-btn[hidden] {
+  display: none !important;
+}
+
+.kill-grave-btn:hover:not(:disabled) {
+  border-color: #ef4444;
+  background: #33181d;
+}
+
+.kill-grave-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.kill-grave-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Toter Spieler: Schwarzweiß + Blutverlauf von oben nach unten */
+#game-view .video-tile.is-dead video {
+  filter: grayscale(100%) contrast(1.12) brightness(0.72);
+  transition: filter 1.2s ease-in-out;
+}
+
+.death-blood-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 14;
+}
+
+.death-blood-overlay[hidden] {
+  display: none !important;
+}
+
+.death-blood-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  transform: translateY(-105%);
+  opacity: 0;
+  transition: transform 1.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease;
+  filter: drop-shadow(0 6px 14px rgba(127, 29, 29, 0.75));
+}
+
+#game-view .video-tile.is-dead .death-blood-img {
+  transform: translateY(0);
+  opacity: 0.96;
+}
+
+/* Bestätigungsfenster zum Töten eines Spielers */
+.confirm-kill-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 7, 12, 0.76);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 200;
+}
+
+.confirm-kill-backdrop[hidden] {
+  display: none !important;
+}
+
+.confirm-kill-modal {
+  width: 100%;
+  max-width: 380px;
+  background: #1b2030;
+  border: 2px solid #dc2626;
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.7);
+}
+
+.confirm-kill-modal h3 {
+  margin: 0 0 8px;
+}
+
+.confirm-kill-modal p {
+  margin: 0 0 18px;
+  color: #d1d5db;
+  font-size: 0.94rem;
+}
+
+.confirm-kill-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
